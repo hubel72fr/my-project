@@ -1,0 +1,112 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="V60">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F4F6F7" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><title>V60</title>
+<style>
+@font-face{font-family:Doto;src:url(doto.woff2);font-weight:800;font-display:swap}
+@font-face{font-family:IS;src:url(sans400.woff2);font-weight:400;font-display:swap}
+@font-face{font-family:IS;src:url(sans600.woff2);font-weight:600;font-display:swap}
+:root{--bg:#F4F6F7;--fg:#0C0E10;--mut:#535B63;--acc:#1D46D8;--on:#fff;--line:#C9CFD5}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--fg:#F2F5F7;--mut:#9AA3AC;--acc:#7C9BFF;--on:#000;--line:#343A41}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:18px/1.45 IS,system-ui,sans-serif}
+main{max-width:520px;margin:auto;padding:calc(env(safe-area-inset-top) + 20px) 22px calc(env(safe-area-inset-bottom) + 100px)}
+h1{font-size:28px;line-height:1.2}.m{color:var(--mut);font-size:16px}
+.big{font:800 clamp(88px,33vw,140px)/1.05 Doto,monospace}.acc{color:var(--acc)}
+button,.b{min-height:60px;width:100%;margin-top:10px;padding:8px 14px;border:2px solid var(--line);border-radius:4px;background:none;color:var(--fg);font:600 18px IS,system-ui,sans-serif}
+.p{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.row{display:flex;gap:10px}.on{border-color:var(--acc);color:var(--acc)}
+.card{text-align:left;padding:16px;font-weight:400}.card b{display:block}
+label{display:block;margin-top:14px;font-size:16px;color:var(--mut)}
+input,select,textarea{width:100%;min-height:52px;margin-top:4px;padding:10px;font:18px IS,system-ui,sans-serif;color:var(--fg);background:var(--bg);border:2px solid var(--line);border-radius:4px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:6px;padding:0 10px env(safe-area-inset-bottom);background:var(--bg);border-top:2px solid var(--line)}
+nav button{border:0;margin:0}nav[hidden]{display:none}.bar{display:flex;gap:6px}.bar i{flex:1;height:14px;background:var(--line)}.bar .f{background:var(--acc)}
+</style></head><body><main id="app"></main><nav id="nav"></nav>
+<script>
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const sec=t=>{const m=/^(\d+):([0-5]\d)/.exec(t||'');return m?+m[1]*60+ +m[2]:null};
+const DEF=[{id:'hoffmann',name:'Style Hoffmann',coffee:15,water:250,temp:96,clicks:95,end:'3:00',steps:'0:00 50\n0:10 tourner\n0:45 100\n1:10 150\n1:30 200\n1:50 250\n2:00 tourner'},
+{id:'tanat',name:'Tanat',coffee:12,water:200,temp:92,clicks:95,end:'2:15-2:30',steps:'0:00 50\n0:30 100\n1:00 150\n1:30 200'}];
+let db,recipes=[],journal=[],tick,lock,audio;
+const req=r=>new Promise((ok,ko)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
+const store=(n,w)=>db.transaction(n,w?'readwrite':'readonly').objectStore(n);
+const put=(n,o)=>req(store(n,1).put(o)),del=(n,id)=>req(store(n,1).delete(id));
+async function load(){recipes=await req(store('recipes').getAll());journal=(await req(store('journal').getAll())).sort((a,b)=>b.date.localeCompare(a.date))}
+function view(html,tab){clearInterval(tick);if(lock){lock.release().catch(()=>{});lock=null}
+ app.innerHTML=html;scrollTo(0,0);$('#nav').hidden=!tab;
+ $('#nav').innerHTML=[['Préparer',home],['Journal',log],['Réglages',settings]].map(([n])=>`<button class="${n===tab?'on':''}">${n}</button>`).join('');
+ [...$('#nav').children].forEach((b,i)=>b.onclick=[home,log,settings][i])}
+const on=(s,f)=>app.querySelectorAll(s).forEach(e=>e.onclick=()=>f(e));
+function home(){view(`<h1>Quel café aujourd’hui ?</h1>${recipes.map(r=>`<button class="card" data-r="${esc(r.id)}"><b>${esc(r.name)}</b><span class="m">${esc(r.coffee)} g de café, ${esc(r.water)} g d’eau, fin ${esc(r.end)}</span></button><button data-e="${esc(r.id)}">Modifier « ${esc(r.name)} »</button>`).join('')}<button class="p" id="new">Ajouter une recette</button>`,'Préparer');
+ on('[data-r]',e=>guide(recipes.find(r=>r.id===e.dataset.r),0));
+ on('[data-e]',e=>edit(recipes.find(r=>r.id===e.dataset.e)));on('#new',()=>edit())}
+function parse(t){const a=t.trim().split('\n').map(l=>{const m=/^(\d+:[0-5]\d)\s+(\d+|tourner)$/i.exec(l.trim());return m&&{t:sec(m[1]),g:+m[2]||0}});
+ return a.every((x,i)=>x&&(!i||x.t>a[i-1].t))&&a.some(x=>x.g)?a:null}
+function edit(r){const v=r||{name:'',coffee:15,water:250,temp:94,clicks:95,end:'3:00',steps:'0:00 50\n0:45 150\n1:30 250'};
+ const f=(k,l,type='text')=>`<label>${l}<input id="${k}" type="${type}" value="${esc(v[k])}"></label>`;
+ view(`<h1>${r?'Modifier la recette':'Nouvelle recette'}</h1>${f('name','Nom')}${f('coffee','Café (g)','number')}${f('water','Eau (g)','number')}${f('temp','Température (°C)','number')}${f('clicks','Clics K6','number')}${f('end','Fin prévue (ex. 3:00)')}<label>Étapes : une par ligne, « temps poids total » ou « temps tourner »<textarea id="steps" rows="8">${esc(v.steps)}</textarea></label><p id="err" role="alert"></p><button class="p" id="ok">Enregistrer</button><button id="no">Annuler</button>${r?'<button id="rm">Supprimer</button>':''}`);
+ on('#no',home);on('#rm',b=>b.dataset.s?del('recipes',r.id).then(load).then(home):(b.dataset.s=1,b.textContent='Confirmer la suppression'));
+ on('#ok',async()=>{const o={id:r?r.id:'r'+Date.now()};for(const k of ['name','coffee','water','temp','clicks','end','steps'])o[k]=$('#'+k).value.trim();
+  if(!o.name||!parse(o.steps)||sec(o.end)===null)return $('#err').textContent='Vérifiez le nom, la fin (3:00) et les étapes (0:45 100), dans l’ordre du temps.';
+  await put('recipes',o);await load();home()})}
+function suggest(r){const l=journal.find(j=>j.recipe===r.name&&j.clicks);if(!l)return r.clicks;
+ const a=advice(l.taste||[]);return +l.clicks+a.d}
+function guide(r,i){const c=suggest(r);
+ const S=[['Chauffer l’eau',`Remplissez la bouilloire avec environ 400 ml d’eau. Visez <b>${esc(r.temp)} °C</b>. Sans affichage de température : portez à ébullition, puis ${r.temp>=95?'utilisez-la tout de suite':'attendez environ 1 minute'}.`],
+ ['Peser et moudre',`Posez un bol sur la balance, appuyez sur tare (remise à zéro) et pesez <b>${esc(r.coffee)} g</b> de grains. Sur le K6, réglez <b>${esc(c)} clics depuis le zéro</b> : vissez à fond sans forcer (zéro), puis dévissez en comptant. 60 clics font un tour. Moulez.`],
+ ['Rincer le filtre',`Pliez la couture du filtre, placez-le dans le V60 posé sur le serveur. Mouillez tout le papier à l’eau chaude, puis <b>videz le serveur</b>. Versez le café moulu, secouez pour l’aplatir. Posez le tout sur la balance et faites la tare.`],
+ ['Verser',`Versez lentement, en petits cercles, sans arroser le papier. Le poids annoncé est le <b>total</b> affiché sur la balance. « Tourner » : faites pivoter doucement le V60 une fois, en tenant aussi le serveur. Touchez Démarrer au moment de verser.`]];
+ view(`<p class="m">${esc(r.name)}, étape ${i+1} sur 4</p><h1>${S[i][0]}</h1><p>${S[i][1]}</p><button class="p" id="next">${i<3?'Continuer':'Démarrer le chrono'}</button><button id="back">Retour</button>`);
+ on('#next',()=>i<3?guide(r,i+1):timer(r,c));on('#back',()=>i?guide(r,i-1):home())}
+function beep(n){if(!audio)return;for(let i=0;i<n;i++){const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.25;o.frequency.value=880;g.gain.value=.4;o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.18)}}
+const wake=async()=>{try{lock=await navigator.wakeLock.request('screen')}catch{}};
+function timer(r,c){const st=parse(r.steps),end=sec(r.end);let start=Date.now(),paused=0,last=-1,done=false;
+ try{if(navigator.audioSession)navigator.audioSession.type='playback';audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch{}
+ view(`<p class="m">${esc(r.name)}, fin prévue ${esc(r.end)}</p><div class="big" id="t" role="timer">0:00</div><h1 id="a" aria-live="assertive"></h1><div class="big acc" id="g"></div><div class="bar" id="bar"></div><p class="m" id="n"></p><button class="p" id="end">Terminer : ça ne goutte plus</button><div class="row"><button id="pause">Pause</button><button id="stop">Arrêter</button></div>`);
+ wake();const el=()=>((paused||Date.now())-start)/1000;
+ const draw=()=>{const e=el();let k=-1,g=0;st.forEach((s,i)=>{if(s.t<=e){k=i;if(s.g)g=s.g}});
+  if(k!==last){last=k;beep(1)}if(!done&&e>=end){done=true;beep(3)}
+  const nx=st[k+1],cur=st[k];$('#t').textContent=fmt(e);
+  $('#a').textContent=done?'Laissez couler jusqu’au bout':!cur?'Préparez-vous':cur.g?'Versez doucement jusqu’à':'Faites tourner doucement';
+  $('#g').textContent=g+' g';
+  $('#bar').innerHTML=st.filter(s=>s.g).map(s=>`<i class="${s.g<=g?'f':''}"></i>`).join('');
+  $('#n').textContent=nx?`Ensuite : ${nx.g?nx.g+' g':'tourner'} à ${fmt(nx.t)}`:'Dernière étape'};
+ draw();tick=setInterval(draw,200);
+ on('#pause',b=>{if(paused){start+=Date.now()-paused;paused=0;audio&&audio.resume()}else paused=Date.now();b.textContent=paused?'Reprendre':'Pause'});
+ on('#stop',b=>b.dataset.s?home():(b.dataset.s=1,b.textContent='Confirmer ?'));
+ on('#end',()=>form({recipe:r.name,clicks:c,temp:r.temp,time:fmt(el())}))}
+function advice(t){const fine=t.includes('Acide')||t.includes('Faible'),gros=t.includes('Amer')||t.includes('Asséchant');
+ if(fine&&gros)return{d:0,m:'Goûts opposés : l’eau n’a sans doute pas traversé le café de façon égale. Gardez le même réglage et versez plus doucement, bien au centre et en cercles.'};
+ if(fine)return{d:-4,m:'Moulez plus fin : retirez 3 à 5 clics.'};
+ if(gros)return{d:4,m:'Moulez plus gros : ajoutez 3 à 5 clics.'};
+ return{d:0,m:t.includes('Équilibré')?'Bravo, gardez ce réglage.':'Choisissez un goût pour obtenir un conseil.'}}
+function form(j){j={taste:[],rating:0,...j};
+ const f=(k,l)=>`<label>${l}<input id="${k}" value="${esc(j[k])}"></label>`;
+ view(`<h1>Comment était ce café ?</h1><label>Note sur 5</label><div class="row">${[1,2,3,4,5].map(n=>`<button data-n="${n}" class="${n==j.rating?'on':''}">${n}</button>`).join('')}</div><label>Goût (plusieurs choix possibles)</label>${['Équilibré','Acide','Faible','Amer','Asséchant'].map(t=>`<button data-t="${t}" class="${j.taste.includes(t)?'on':''}" aria-pressed="${j.taste.includes(t)}">${t}</button>`).join('')}${f('roaster','Torréfacteur')}${f('origin','Origine')}${f('process','Procédé (lavé, nature, honey…)')}${f('roast','Torréfaction (claire, moyenne, foncée)')}${f('recipe','Recette')}${f('clicks','Clics K6')}${f('temp','Température (°C)')}${f('time','Temps total')}<label>Notes de dégustation<textarea id="notes" rows="3">${esc(j.notes)}</textarea></label><button class="p" id="ok">Enregistrer</button><button id="no">Annuler</button>${j.id?'<button id="rm">Supprimer</button>':''}`);
+ on('[data-n]',b=>{j.rating=+b.dataset.n;app.querySelectorAll('[data-n]').forEach(x=>x.classList.toggle('on',x===b))});
+ on('[data-t]',b=>{b.setAttribute('aria-pressed',b.classList.toggle('on'))});
+ on('#no',j.id?log:home);on('#rm',b=>b.dataset.s?del('journal',j.id).then(load).then(log):(b.dataset.s=1,b.textContent='Confirmer la suppression'));
+ on('#ok',async()=>{for(const k of ['roaster','origin','process','roast','recipe','clicks','temp','time','notes'])j[k]=$('#'+k).value.trim();
+  j.taste=[...app.querySelectorAll('[data-t].on')].map(b=>b.dataset.t);j.id=j.id||'j'+Date.now();j.date=j.date||new Date().toISOString();
+  await put('journal',j);await load();view(`<h1>Café enregistré</h1><p>${advice(j.taste).m}</p><p class="m">Changez une seule chose à la fois.</p><button class="p" id="go">Voir le journal</button>`,'Journal');on('#go',log)})}
+function log(){view(`<h1>Journal</h1>${journal.map(j=>`<button class="card" data-j="${esc(j.id)}"><b>${esc(j.roaster||j.origin||j.recipe||'Café')}</b><span class="m">${new Date(j.date).toLocaleDateString('fr-FR')}, ${esc(j.recipe)}, ${esc(j.clicks)} clics, ${j.rating?esc(j.rating)+'/5':'non noté'}</span></button>`).join('')||'<p>Aucun café pour l’instant. Préparez-en un ou ajoutez-le ici.</p>'}<button class="p" id="add">Ajouter un café</button>`,'Journal');
+ on('[data-j]',e=>form(journal.find(j=>j.id===e.dataset.j)));on('#add',()=>form({}))}
+function settings(){view(`<h1>Réglages</h1><p>Vos données restent sur cet appareil. Exportez-les de temps en temps.</p><button class="p" id="ex">Exporter (JSON)</button><label>Importer une sauvegarde<input type="file" id="im" accept=".json,application/json"></label><p id="msg" role="status"></p><button id="rs">Rétablir les deux recettes d’origine</button>`,'Réglages');
+ on('#ex',async()=>{const file=new File([JSON.stringify({v:1,recipes,journal})],'cafes-v60.json',{type:'application/json'});
+  if(navigator.canShare?.({files:[file]}))return navigator.share({files:[file]}).catch(()=>{});
+  const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click()});
+ on('#rs',async()=>{for(const r of DEF)await put('recipes',r);await load();$('#msg').textContent='Recettes rétablies.'});
+ $('#im').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());
+  const str=o=>o&&typeof o.id==='string';
+  if(d.v!==1||!d.recipes.every(r=>str(r)&&parse(r.steps)&&sec(r.end)!==null)||!d.journal.every(j=>str(j)&&typeof j.date==='string'&&(!j.taste||Array.isArray(j.taste))))throw 0;
+  for(const r of d.recipes)await put('recipes',r);for(const j of d.journal)await put('journal',j);await load();$('#msg').textContent='Sauvegarde importée.'}catch{$('#msg').textContent='Ce fichier n’est pas une sauvegarde valide.'}}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&$('#t')){wake();audio&&audio.resume()}});
+const open=indexedDB.open('v60',1);
+open.onupgradeneeded=()=>{open.result.createObjectStore('recipes',{keyPath:'id'});const s=open.transaction.objectStore('recipes');DEF.forEach(r=>s.put(r));open.result.createObjectStore('journal',{keyPath:'id'})};
+open.onsuccess=()=>{db=open.result;load().then(home);navigator.storage?.persist?.()};
+open.onerror=()=>app.textContent='Stockage indisponible. Quittez la navigation privée.';
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script></body></html>
