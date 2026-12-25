@@ -29,17 +29,28 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const sec=t=>{const m=/^(\d+):([0-5]\d)/.exec(t||'');return m?+m[1]*60+ +m[2]:null};
 const DEF=[{id:'hoffmann',name:'Style Hoffmann',coffee:15,water:250,temp:96,clicks:95,end:'3:00',steps:'0:00 50\n0:10 tourner\n0:45 100\n1:10 150\n1:30 200\n1:50 250\n2:00 tourner'},
-{id:'tanat',name:'Tanat',coffee:12,water:200,temp:92,clicks:95,end:'2:15-2:30',steps:'0:00 50\n0:30 100\n1:00 150\n1:30 200'}];
+{id:'tanat',name:'Tanat',coffee:12,water:200,temp:92,clicks:95,end:'2:15-2:30',steps:'0:00 50\n0:30 100\n1:00 150\n1:30 200'},{id:'indian',name:'Café indien',coffee:15,water:250,temp:93,clicks:95,end:'3:00',steps:'0:00 40\n0:40 150\n1:20 250'}];
 let db,recipes=[],journal=[],tick,lock,audio;
 const req=r=>new Promise((ok,ko)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
 const store=(n,w)=>db.transaction(n,w?'readwrite':'readonly').objectStore(n);
 const put=(n,o)=>req(store(n,1).put(o)),del=(n,id)=>req(store(n,1).delete(id));
-async function load(){recipes=await req(store('recipes').getAll());journal=(await req(store('journal').getAll())).sort((a,b)=>b.date.localeCompare(a.date))}
+async function load(){recipes=await req(store('recipes').getAll());for(const r of DEF)if(!recipes.some(x=>x.id===r.id))await put('recipes',r);recipes=await req(store('recipes').getAll());journal=(await req(store('journal').getAll())).sort((a,b)=>b.date.localeCompare(a.date))}
 function view(html,tab){clearInterval(tick);if(lock){lock.release().catch(()=>{});lock=null}
  app.innerHTML=html;scrollTo(0,0);$('#nav').hidden=!tab;
- $('#nav').innerHTML=[['Préparer',home],['Journal',log],['Réglages',settings]].map(([n])=>`<button class="${n===tab?'on':''}">${n}</button>`).join('');
- [...$('#nav').children].forEach((b,i)=>b.onclick=[home,log,settings][i])}
+ $('#nav').innerHTML=[['Préparer',home],['Matériel',equipment],['Journal',log],['Réglages',settings]].map(([n])=>`<button class="${n===tab?'on':''}">${n}</button>`).join('');
+ [...$('#nav').children].forEach((b,i)=>b.onclick=[home,equipment,log,settings][i])}
 const on=(s,f)=>app.querySelectorAll(s).forEach(e=>e.onclick=()=>f(e));
+function equipment(){const items=[
+ ['scale','Timemore Black Mirror 3','Balance de précision avec chronomètre intégré.','1. Pose le serveur et le V60 avec le filtre rincé.\n2. Appuie sur TARE : l’écran doit afficher 0,0 g.\n3. Pèse tes grains à part dans un récipient.\n4. Lance le chrono au premier versement et suis le poids total.'],
+ ['grinder','KINGrinder K6','Moulin manuel à réglage par clics.','1. Visse la molette jusqu’au zéro, sans forcer.\n2. Dévisse de 95 clics pour commencer avec ta recette indienne.\n3. Ajoute les grains et mouds régulièrement.\n4. Note le réglage dans ton journal.'],
+ ['dripper','Hario V60-02','Porte-filtre conique.','1. Plie le filtre le long de sa couture.\n2. Place-le dans le V60 et rince tout le papier à l’eau chaude.\n3. Vide l’eau de rinçage du serveur.\n4. Ajoute le café moulu et égalise le lit.'],
+ ['kettle','CHiATO flowPLAY','Bouilloire à col de cygne pour verser avec précision.','1. Remplis avec assez d’eau pour le rinçage et l’extraction.\n2. Chauffe à 93 °C pour ta recette de café indien.\n3. Verse doucement en cercles réguliers, près du lit de café.\n4. Évite de verser directement sur le filtre.'],
+ ['server','Hario Range Server XGS-60TB','Serveur en verre pour recueillir le café.','1. Place le V60 sur l’ouverture du serveur.\n2. Rince le filtre au-dessus du serveur, puis vide l’eau.\n3. Laisse le café s’écouler pendant l’extraction.\n4. Retire le V60 avant de servir.'],
+ ['filters','Filtres Hario V60-02','Filtres papier compatibles avec ton V60-02.','1. Utilise un filtre taille 02.\n2. Plie la couture et installe le filtre dans le cône.\n3. Rince-le entièrement à l’eau chaude.\n4. Vide l’eau de rinçage avant d’ajouter le café.']
+ ];
+ view(`<h1>Ton matériel</h1><p class="m">Les gestes essentiels pour utiliser chaque élément de ton setup.</p>${items.map(([id,name,desc,steps])=>`<button class="card" data-equip="${id}" aria-expanded="false"><b>${name}</b><span class="m">${desc}</span><span class="detail" hidden style="display:block;white-space:pre-line;margin-top:12px">${steps}</span><span class="m">Toucher pour voir le guide ↓</span></button>`).join('')}<p class="m">Réglage de départ : K6 à 95 clics depuis le zéro. Ajuste ensuite selon le goût et note chaque essai dans le journal.</p>`,'Matériel');
+ on('[data-equip]',b=>{const d=b.querySelector('.detail');const open=d.hidden;d.hidden=!open;b.setAttribute('aria-expanded',String(open));b.querySelector('.m:last-child').textContent=open?'Toucher pour refermer ↑':'Toucher pour voir le guide ↓'})}
+
 function home(){view(`<h1>Quel café aujourd’hui ?</h1>${recipes.map(r=>`<button class="card" data-r="${esc(r.id)}"><b>${esc(r.name)}</b><span class="m">${esc(r.coffee)} g de café, ${esc(r.water)} g d’eau, fin ${esc(r.end)}</span></button><button data-e="${esc(r.id)}">Modifier « ${esc(r.name)} »</button>`).join('')}<button class="p" id="new">Ajouter une recette</button>`,'Préparer');
  on('[data-r]',e=>guide(recipes.find(r=>r.id===e.dataset.r),0));
  on('[data-e]',e=>edit(recipes.find(r=>r.id===e.dataset.e)));on('#new',()=>edit())}
@@ -58,7 +69,7 @@ function guide(r,i){const c=suggest(r);
  const S=[['Chauffer l’eau',`Remplissez la bouilloire avec environ 400 ml d’eau. Visez <b>${esc(r.temp)} °C</b>. Sans affichage de température : portez à ébullition, puis ${r.temp>=95?'utilisez-la tout de suite':'attendez environ 1 minute'}.`],
  ['Peser et moudre',`Posez un bol sur la balance, appuyez sur tare (remise à zéro) et pesez <b>${esc(r.coffee)} g</b> de grains. Sur le K6, réglez <b>${esc(c)} clics depuis le zéro</b> : vissez à fond sans forcer (zéro), puis dévissez en comptant. 60 clics font un tour. Moulez.`],
  ['Rincer le filtre',`Pliez la couture du filtre, placez-le dans le V60 posé sur le serveur. Mouillez tout le papier à l’eau chaude, puis <b>videz le serveur</b>. Versez le café moulu, secouez pour l’aplatir. Posez le tout sur la balance et faites la tare.`],
- ['Verser',`Versez lentement, en petits cercles, sans arroser le papier. Le poids annoncé est le <b>total</b> affiché sur la balance. « Tourner » : faites pivoter doucement le V60 une fois, en tenant aussi le serveur. Touchez Démarrer au moment de verser.`]];
+ ['Verser',`Versez lentement, en petits cercles, sans arroser le papier. Le poids annoncé est le <b>total</b> affiché sur la balance. <b>Ne tarez pas entre les versements</b> : visez 40 g, puis 150 g au total, puis 250 g au total. « Tourner » : faites pivoter doucement le V60 une fois, en tenant aussi le serveur. Touchez Démarrer au moment de verser.`]];
  view(`<p class="m">${esc(r.name)}, étape ${i+1} sur 4</p><h1>${S[i][0]}</h1><p>${S[i][1]}</p><button class="p" id="next">${i<3?'Continuer':'Démarrer le chrono'}</button><button id="back">Retour</button>`);
  on('#next',()=>i<3?guide(r,i+1):timer(r,c));on('#back',()=>i?guide(r,i-1):home())}
 function beep(n){if(!audio)return;for(let i=0;i<n;i++){const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.25;o.frequency.value=880;g.gain.value=.4;o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.18)}}
