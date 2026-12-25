@@ -123,3 +123,14 @@ input,select,textarea{border-radius:4px 12px 4px 12px;background:var(--paper)}
 @keyframes view-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:390px){#app{padding-left:17px;padding-right:17px}.hero-lab{grid-template-columns:1.12fr .88fr;padding:20px 15px 17px;min-height:270px}.hero-art{min-height:205px}.hero-art svg{width:125%}.hero-specs{gap:6px}.home-stamp{width:54px;height:54px}}
 @media(prefers-reduced-motion:reduce){.hero-art svg{animation:none!important}#app.view-enter{animation:none!important}}
+
+
+/* Typography direction: DM Serif Display + Manrope, with the instrument numerals kept in Doto. */
+@font-face{font-family:DMSerifDisplay;src:local("DM Serif Display");font-style:normal;font-weight:400;font-display:swap}
+@font-face{font-family:Manrope;src:local("Manrope");font-style:normal;font-weight:100 900;font-display:swap}
+:root{font-family:Manrope,IS,system-ui,sans-serif}
+body{font-family:Manrope,IS,system-ui,sans-serif;letter-spacing:-.012em}
+h1,h2,.section-head h2,.recipe-title strong,.hero-lab h2,.last-brew strong,.timer-instruction,.setting-group h2{font-family:DMSerifDisplay,Georgia,serif;font-weight:400;letter-spacing:-.045em}
+h1{line-height:1.02;letter-spacing:-.055em}
+h1 em{font-family:DMSerifDisplay,Georgia,serif;font-style:italic;font-weight:400}
+.metric strong,.home-stats strong,.timer-value,.weight-target,.last-score,.score{font-family:Doto,monospace}
