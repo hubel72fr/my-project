@@ -186,3 +186,13 @@ input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--accent)}
 @media(max-width:420px){#app{padding-left:18px;padding-right:18px}.hero-lab{grid-template-columns:1.15fr .85fr;padding:20px 15px 17px;min-height:270px}.hero-art{min-height:205px}.hero-art svg{width:125%}.hero-specs{gap:6px}.home-stamp{width:54px;height:54px}.home-intro{gap:5px}.home-intro h1{font-size:clamp(37px,10vw,48px)}}
 @media(max-width:350px){.hero-art{display:none}.hero-lab{grid-template-columns:1fr}.home-stamp{display:none}.home-stats span{font-size:7px}.recipe-meta{gap:7px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}.hero-art svg,#app.view-enter{animation:none!important}}
+
+/* Home shortcuts: two clear next actions, styled as tactile app controls. */
+.home-shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0 0 29px}
+.shortcut{display:flex;align-items:center;gap:10px;min-width:0;padding:12px 11px;border:1px solid var(--line);border-radius:6px 15px 6px 15px;background:var(--paper);color:var(--ink);text-align:left;transition:transform .16s,border-color .16s,background .16s}
+.shortcut:active{transform:translateY(2px)}
+.shortcut-icon{display:grid;place-items:center;flex:none;width:31px;height:31px;border-radius:5px 11px 5px 11px;background:var(--green-soft);color:var(--green);font-size:17px}
+.shortcut b{display:block;font-size:10px;line-height:1.25}
+.shortcut small{display:block;margin-top:3px;color:var(--muted);font-size:8px;line-height:1.3}
+.shortcut-arrow{margin-left:auto;color:var(--accent);font-size:12px}
+@media(max-width:390px){.home-shortcuts{gap:7px}.shortcut{padding:10px 8px;gap:7px}.shortcut b{font-size:9px}.shortcut small{font-size:7px}}
