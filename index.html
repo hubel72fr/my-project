@@ -22,6 +22,53 @@ label{display:block;margin-top:14px;font-size:16px;color:var(--mut)}
 input,select,textarea{width:100%;min-height:52px;margin-top:4px;padding:10px;font:18px IS,system-ui,sans-serif;color:var(--fg);background:var(--bg);border:2px solid var(--line);border-radius:4px}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:6px;padding:0 10px env(safe-area-inset-bottom);background:var(--bg);border-top:2px solid var(--line)}
 nav button{border:0;margin:0}nav[hidden]{display:none}.bar{display:flex;gap:6px}.bar i{flex:1;height:14px;background:var(--line)}.bar .f{background:var(--acc)}
+
+/* Balance — interface polish */
+.recipe-list{display:grid;gap:11px;margin:12px 0 18px}
+.recipe-item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.recipe-item .card{margin:0}
+.recipe-item .edit-recipe{width:auto;min-width:74px;min-height:42px;margin:0;padding:8px 11px;background:transparent;box-shadow:none;color:var(--mut);font-size:13px}
+#app>h2{margin-top:28px}
+
+:root{color-scheme:light dark;--bg:#f5f6f8;--surface:#fff;--surface2:#eef1f5;--fg:#151922;--mut:#69717d;--acc:#2855d9;--on:#fff;--line:#e1e5eb;--shadow:0 8px 28px rgba(20,32,55,.07)}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1015;--surface:#171c24;--surface2:#202733;--fg:#f4f6fa;--mut:#a1aab8;--acc:#87a2ff;--on:#101521;--line:#303846;--shadow:0 8px 28px rgba(0,0,0,.2)}}
+html{background:var(--bg);-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+body{min-height:100dvh;background:var(--bg);color:var(--fg);font-size:16px;line-height:1.55;letter-spacing:-.01em}
+main{width:100%;max-width:560px;min-height:100dvh;margin:0 auto;padding:calc(env(safe-area-inset-top) + 26px) 20px calc(env(safe-area-inset-bottom) + 112px)}
+h1{font-size:clamp(29px,7vw,36px);line-height:1.12;letter-spacing:-.045em;font-weight:600;margin:8px 0 12px}
+h2{font-size:20px;letter-spacing:-.025em;margin:28px 0 10px}
+p{margin:10px 0 18px}.m{font-size:14px;line-height:1.5;color:var(--mut)}
+button,.b{appearance:none;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;margin:8px 0 0;padding:12px 16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--fg);font:600 15px/1.25 IS,system-ui,sans-serif;letter-spacing:0;text-align:center;cursor:pointer;box-shadow:none;transition:transform .15s ease,border-color .15s ease,background .15s ease}
+button:active{transform:scale(.985)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid color-mix(in srgb,var(--acc) 40%,transparent);outline-offset:2px}
+button.p,.p{background:var(--acc);border-color:var(--acc);color:var(--on);box-shadow:0 5px 14px color-mix(in srgb,var(--acc) 22%,transparent)}
+button.on{background:color-mix(in srgb,var(--acc) 9%,var(--surface));border-color:var(--acc);color:var(--acc)}
+.row{display:flex;gap:9px;align-items:stretch}.row>*{flex:1;min-width:0}
+.card{width:100%;min-height:unset;display:block;padding:17px 18px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);font-weight:400}
+.card b{display:block;font-size:17px;line-height:1.3;letter-spacing:-.02em;margin-bottom:5px}
+.card .m{display:block}
+label{display:block;margin:18px 0 0;color:var(--mut);font-size:13px;font-weight:600;letter-spacing:.01em}
+input,select,textarea{display:block;width:100%;min-height:50px;margin-top:7px;padding:12px 14px;border:1px solid var(--line);border-radius:13px;background:var(--surface);color:var(--fg);font:16px IS,system-ui,sans-serif}
+textarea{line-height:1.5;resize:vertical}
+nav{position:fixed;z-index:20;left:50%;bottom:0;transform:translateX(-50%);width:min(100%,560px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:9px 12px calc(env(safe-area-inset-bottom) + 8px);background:color-mix(in srgb,var(--surface) 88%,transparent);border-top:1px solid var(--line);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+nav button{display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0;min-height:52px;margin:0;padding:5px 2px;border:0;border-radius:12px;background:transparent;color:var(--mut);font-size:11px;font-weight:600;box-shadow:none}
+nav button.on{background:color-mix(in srgb,var(--acc) 10%,transparent);color:var(--acc)}
+nav button .nav-ico{font-size:18px;line-height:1.1}
+nav[hidden]{display:none}
+.big{font-size:clamp(84px,27vw,128px);letter-spacing:-.06em}
+.bar{display:flex;gap:5px;margin:22px 0}.bar i{flex:1;height:7px;border-radius:99px;background:var(--line)}.bar .f{background:var(--acc)}
+#app>h1:first-child{margin-top:5px}
+#app>.m:first-child{margin-top:0}
+#err{color:#d34b4b;font-size:14px}
+.detail{padding:14px;margin-top:12px;border-radius:12px;background:var(--surface2);color:var(--fg);font-size:14px;line-height:1.7}
+[data-equip]{position:relative;padding-right:42px}
+[data-equip]:after{content:'＋';position:absolute;right:17px;top:17px;color:var(--mut);font-size:19px}
+[data-equip][aria-expanded=true]:after{content:'−'}
+#t{margin:28px 0 16px;font-variant-numeric:tabular-nums}
+
+#app>button.p:last-of-type{margin-top:20px}
+@media(min-width:520px){main{padding-left:28px;padding-right:28px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 </style></head><body><main id="app"></main><nav id="nav"></nav>
 <script>
 const $=s=>document.querySelector(s),app=$('#app');
@@ -29,20 +76,32 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 const sec=t=>{const m=/^(\d+):([0-5]\d)/.exec(t||'');return m?+m[1]*60+ +m[2]:null};
 const DEF=[{id:'hoffmann',name:'Style Hoffmann',coffee:15,water:250,temp:96,clicks:95,end:'3:00',steps:'0:00 50\n0:10 tourner\n0:45 100\n1:10 150\n1:30 200\n1:50 250\n2:00 tourner'},
-{id:'tanat',name:'Tanat',coffee:12,water:200,temp:92,clicks:95,end:'2:15-2:30',steps:'0:00 50\n0:30 100\n1:00 150\n1:30 200'}];
+{id:'tanat',name:'Tanat',coffee:12,water:200,temp:92,clicks:95,end:'2:15-2:30',steps:'0:00 50\n0:30 100\n1:00 150\n1:30 200'},{id:'indian',name:'Café indien',coffee:15,water:250,temp:93,clicks:95,end:'3:00',steps:'0:00 40\n0:40 150\n1:20 250'}];
 let db,recipes=[],journal=[],tick,lock,audio;
 const req=r=>new Promise((ok,ko)=>{r.onsuccess=()=>ok(r.result);r.onerror=()=>ko(r.error)});
 const store=(n,w)=>db.transaction(n,w?'readwrite':'readonly').objectStore(n);
 const put=(n,o)=>req(store(n,1).put(o)),del=(n,id)=>req(store(n,1).delete(id));
-async function load(){recipes=await req(store('recipes').getAll());journal=(await req(store('journal').getAll())).sort((a,b)=>b.date.localeCompare(a.date))}
+async function load(){recipes=await req(store('recipes').getAll());for(const r of DEF)if(!recipes.some(x=>x.id===r.id))await put('recipes',r);recipes=await req(store('recipes').getAll());journal=(await req(store('journal').getAll())).sort((a,b)=>b.date.localeCompare(a.date))}
 function view(html,tab){clearInterval(tick);if(lock){lock.release().catch(()=>{});lock=null}
  app.innerHTML=html;scrollTo(0,0);$('#nav').hidden=!tab;
- $('#nav').innerHTML=[['Préparer',home],['Journal',log],['Réglages',settings]].map(([n])=>`<button class="${n===tab?'on':''}">${n}</button>`).join('');
- [...$('#nav').children].forEach((b,i)=>b.onclick=[home,log,settings][i])}
+ const tabs=[['Préparer','◉',home],['Matériel','⌁',equipment],['Journal','▤',log],['Réglages','⚙',settings]];
+ $('#nav').setAttribute('aria-label','Navigation principale');
+ $('#nav').innerHTML=tabs.map(([n,ico])=>`<button type="button" aria-label="${n}" class="${n===tab?'on':''}"><span class="nav-ico" aria-hidden="true">${ico}</span><span>${n}</span></button>`).join('');
+ [...$('#nav').children].forEach((b,i)=>b.onclick=tabs[i][2])}
 const on=(s,f)=>app.querySelectorAll(s).forEach(e=>e.onclick=()=>f(e));
-function home(){view(`<h1>Quel café aujourd’hui ?</h1>${recipes.map(r=>`<button class="card" data-r="${esc(r.id)}"><b>${esc(r.name)}</b><span class="m">${esc(r.coffee)} g de café, ${esc(r.water)} g d’eau, fin ${esc(r.end)}</span></button><button data-e="${esc(r.id)}">Modifier « ${esc(r.name)} »</button>`).join('')}<button class="p" id="new">Ajouter une recette</button>`,'Préparer');
- on('[data-r]',e=>guide(recipes.find(r=>r.id===e.dataset.r),0));
- on('[data-e]',e=>edit(recipes.find(r=>r.id===e.dataset.e)));on('#new',()=>edit())}
+function equipment(){const items=[
+ ['scale','Timemore Black Mirror 3','Balance de précision avec chronomètre intégré.','1. Pose le serveur et le V60 avec le filtre rincé.\n2. Appuie sur TARE : l’écran doit afficher 0,0 g.\n3. Pèse tes grains à part dans un récipient.\n4. Lance le chrono au premier versement et suis le poids total.'],
+ ['grinder','KINGrinder K6','Moulin manuel à réglage par clics.','1. Visse la molette jusqu’au zéro, sans forcer.\n2. Dévisse de 95 clics pour commencer avec ta recette indienne.\n3. Ajoute les grains et mouds régulièrement.\n4. Note le réglage dans ton journal.'],
+ ['dripper','Hario V60-02','Porte-filtre conique.','1. Plie le filtre le long de sa couture.\n2. Place-le dans le V60 et rince tout le papier à l’eau chaude.\n3. Vide l’eau de rinçage du serveur.\n4. Ajoute le café moulu et égalise le lit.'],
+ ['kettle','CHiATO flowPLAY','Bouilloire à col de cygne pour verser avec précision.','1. Remplis avec assez d’eau pour le rinçage et l’extraction.\n2. Chauffe à 93 °C pour ta recette de café indien.\n3. Verse doucement en cercles réguliers, près du lit de café.\n4. Évite de verser directement sur le filtre.'],
+ ['server','Hario Range Server XGS-60TB','Serveur en verre pour recueillir le café.','1. Place le V60 sur l’ouverture du serveur.\n2. Rince le filtre au-dessus du serveur, puis vide l’eau.\n3. Laisse le café s’écouler pendant l’extraction.\n4. Retire le V60 avant de servir.'],
+ ['filters','Filtres Hario V60-02','Filtres papier compatibles avec ton V60-02.','1. Utilise un filtre taille 02.\n2. Plie la couture et installe le filtre dans le cône.\n3. Rince-le entièrement à l’eau chaude.\n4. Vide l’eau de rinçage avant d’ajouter le café.']
+ ];
+ view(`<h1>Ton matériel</h1><p class="m">Les gestes essentiels pour utiliser chaque élément de ton setup.</p>${items.map(([id,name,desc,steps])=>`<button class="card" data-equip="${id}" aria-expanded="false"><b>${name}</b><span class="m">${desc}</span><span class="detail" hidden style="display:block;white-space:pre-line;margin-top:12px">${steps}</span><span class="m">Toucher pour voir le guide ↓</span></button>`).join('')}<p class="m">Réglage de départ : K6 à 95 clics depuis le zéro. Ajuste ensuite selon le goût et note chaque essai dans le journal.</p>`,'Matériel');
+ on('[data-equip]',b=>{const d=b.querySelector('.detail');const open=d.hidden;d.hidden=!open;b.setAttribute('aria-expanded',String(open));b.querySelector('.m:last-child').textContent=open?'Toucher pour refermer ↑':'Toucher pour voir le guide ↓'})}
+
+function home(){view(`<p class="m">BALANCE · V60 BREWING</p><h1>Quel café on prépare ?</h1><p class="m">Choisis une recette pour lancer ton rituel.</p><h2>Mes recettes</h2><div class="recipe-list">${recipes.map(r=>`<section class="recipe-item"><button class="card" data-r="${esc(r.id)}"><b>${esc(r.name)}</b><span class="m">${esc(r.coffee)} g café · ${esc(r.water)} g eau · ${esc(r.temp)} °C</span><span class="m">${esc(r.end)} min · K6 ${esc(r.clicks)} clics</span></button><button class="edit-recipe" data-e="${esc(r.id)}" aria-label="Modifier ${esc(r.name)}">Modifier</button></section>`).join('')}</div><button class="p" id="new">＋ Ajouter une recette</button><p class="m" style="margin-top:22px">Conseil : garde la même recette et ne change qu’un paramètre à la fois.</p>`,'Préparer');
+ on('[data-r]',e=>guide(recipes.find(r=>r.id===e.dataset.r),0));on('[data-e]',e=>edit(recipes.find(r=>r.id===e.dataset.e)));on('#new',()=>edit())}
 function parse(t){const a=t.trim().split('\n').map(l=>{const m=/^(\d+:[0-5]\d)\s+(\d+|tourner)$/i.exec(l.trim());return m&&{t:sec(m[1]),g:+m[2]||0}});
  return a.every((x,i)=>x&&(!i||x.t>a[i-1].t))&&a.some(x=>x.g)?a:null}
 function edit(r){const v=r||{name:'',coffee:15,water:250,temp:94,clicks:95,end:'3:00',steps:'0:00 50\n0:45 150\n1:30 250'};
@@ -58,7 +117,7 @@ function guide(r,i){const c=suggest(r);
  const S=[['Chauffer l’eau',`Remplissez la bouilloire avec environ 400 ml d’eau. Visez <b>${esc(r.temp)} °C</b>. Sans affichage de température : portez à ébullition, puis ${r.temp>=95?'utilisez-la tout de suite':'attendez environ 1 minute'}.`],
  ['Peser et moudre',`Posez un bol sur la balance, appuyez sur tare (remise à zéro) et pesez <b>${esc(r.coffee)} g</b> de grains. Sur le K6, réglez <b>${esc(c)} clics depuis le zéro</b> : vissez à fond sans forcer (zéro), puis dévissez en comptant. 60 clics font un tour. Moulez.`],
  ['Rincer le filtre',`Pliez la couture du filtre, placez-le dans le V60 posé sur le serveur. Mouillez tout le papier à l’eau chaude, puis <b>videz le serveur</b>. Versez le café moulu, secouez pour l’aplatir. Posez le tout sur la balance et faites la tare.`],
- ['Verser',`Versez lentement, en petits cercles, sans arroser le papier. Le poids annoncé est le <b>total</b> affiché sur la balance. « Tourner » : faites pivoter doucement le V60 une fois, en tenant aussi le serveur. Touchez Démarrer au moment de verser.`]];
+ ['Verser',`Versez lentement, en petits cercles, sans arroser le papier. Le poids annoncé est le <b>total</b> affiché sur la balance. <b>Ne tarez pas entre les versements</b> : visez 40 g, puis 150 g au total, puis 250 g au total. « Tourner » : faites pivoter doucement le V60 une fois, en tenant aussi le serveur. Touchez Démarrer au moment de verser.`]];
  view(`<p class="m">${esc(r.name)}, étape ${i+1} sur 4</p><h1>${S[i][0]}</h1><p>${S[i][1]}</p><button class="p" id="next">${i<3?'Continuer':'Démarrer le chrono'}</button><button id="back">Retour</button>`);
  on('#next',()=>i<3?guide(r,i+1):timer(r,c));on('#back',()=>i?guide(r,i-1):home())}
 function beep(n){if(!audio)return;for(let i=0;i<n;i++){const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.25;o.frequency.value=880;g.gain.value=.4;o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.18)}}
