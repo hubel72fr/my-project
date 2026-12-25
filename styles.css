@@ -196,3 +196,48 @@ input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--accent)}
 .shortcut small{display:block;margin-top:3px;color:var(--muted);font-size:8px;line-height:1.3}
 .shortcut-arrow{margin-left:auto;color:var(--accent);font-size:12px}
 @media(max-width:390px){.home-shortcuts{gap:7px}.shortcut{padding:10px 8px;gap:7px}.shortcut b{font-size:9px}.shortcut small{font-size:7px}}
+
+
+/* Balance / quiet coffee interface */
+#app{max-width:620px;padding:calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 108px)}
+.quiet-header{display:flex;align-items:center;justify-content:space-between;padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:38px}
+.quiet-wordmark{display:flex;align-items:center;gap:9px;color:var(--ink);text-decoration:none;font-size:17px;font-weight:600;letter-spacing:-.06em}
+.quiet-mark{display:grid;place-items:center;width:29px;height:29px;border-radius:50%;background:var(--ink);color:var(--bg);font:italic 19px Georgia,serif}
+.quiet-header-note,.quiet-kicker,.quiet-index{font-size:9px;letter-spacing:.13em;color:var(--muted);font-weight:600}
+.quiet-welcome{margin-bottom:28px}
+.quiet-welcome .eyebrow{margin-bottom:12px}
+.quiet-welcome h1{max-width:13ch;font-size:clamp(36px,9vw,49px);line-height:1.04;letter-spacing:-.065em;margin:0 0 12px}
+.quiet-lede{font-size:14px;color:var(--muted);line-height:1.6;margin:0}
+.quiet-lede strong{color:var(--ink);font-weight:600}
+.quiet-brew{padding:21px 22px 22px;background:var(--roast);color:#f5eee2;border-radius:13px;margin:0 0 38px}
+.quiet-brew-top{display:flex;justify-content:space-between;gap:10px;padding-bottom:17px;border-bottom:1px solid rgba(255,255,255,.17)}
+.quiet-kicker{color:#d5c6ae}
+.quiet-index{color:#aab2a6}
+.quiet-brew-content{display:flex;align-items:flex-end;justify-content:space-between;gap:15px;padding-top:19px}
+.quiet-brew-content h2{margin:0 0 8px;color:#fff8ec;font-size:29px;line-height:1.05;max-width:13ch}
+.quiet-brew-content p{margin:0;color:#c7c9bd;font-size:11px;line-height:1.5}
+.quiet-brew-content p span{padding:0 3px;color:#89968a}
+.quiet-start{flex:none;border:0;border-radius:100px;background:#e8d8bd;color:#26372d;padding:12px 15px;font-size:11px;font-weight:600}
+.quiet-start span{padding-left:6px}
+.quiet-section{margin:0 0 29px}
+.quiet-section-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px}
+.quiet-section-head .eyebrow{margin-bottom:5px}
+.quiet-section-head h2{font-size:27px;margin:0}
+.quiet-add,.quiet-journal{border:0;background:transparent;color:var(--accent);font-size:11px;font-weight:600;padding:8px 0}
+.quiet-recipes{border-top:1px solid var(--line)}
+.quiet-recipe{width:100%;display:flex;align-items:center;gap:12px;padding:15px 2px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);text-align:left}
+.quiet-recipe-main{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.quiet-recipe-main strong{font:400 18px/1.15 Georgia,serif;letter-spacing:-.025em}
+.quiet-recipe-main small{font-size:10px;color:var(--muted)}
+.quiet-recipe-time{font-size:10px;color:var(--muted);white-space:nowrap}
+.quiet-recipe-arrow{font-size:14px;color:var(--accent)}
+.quiet-empty{padding:16px 0;color:var(--muted);font-size:12px}
+.quiet-latest{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:17px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.quiet-latest>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+.quiet-latest .eyebrow{margin:0}
+.quiet-latest strong{font:400 18px Georgia,serif}
+.quiet-latest small{font-size:10px;color:var(--muted)}
+.quiet-journal{flex:none}
+.quiet-footer{display:flex;justify-content:space-between;padding-top:17px;color:var(--muted);font-size:9px;letter-spacing:.05em}
+@media(max-width:390px){#app{padding-left:19px;padding-right:19px}.quiet-brew{padding:18px}.quiet-brew-content{align-items:flex-start;flex-direction:column}.quiet-start{align-self:flex-start}}
+@media(prefers-reduced-motion:reduce){.quiet-recipe,.quiet-start{transition:none}}
