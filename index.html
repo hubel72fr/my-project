@@ -69,6 +69,38 @@ nav[hidden]{display:none}
 #app>button.p:last-of-type{margin-top:20px}
 @media(min-width:520px){main{padding-left:28px;padding-right:28px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
+
+/* Second UX pass: guided brew flow */
+.brew-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 22px}
+.brew-kicker{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.step-count{font-size:13px;color:var(--mut);font-variant-numeric:tabular-nums}
+.step-dots{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 0 26px}
+.step-dots i{height:4px;border-radius:8px;background:var(--line)}
+.step-dots i.active{background:var(--acc)}
+.step-title{font-size:clamp(30px,8vw,40px);margin:0 0 10px}
+.step-copy{font-size:16px;line-height:1.55;color:var(--mut);margin:0 0 22px}
+.metric-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:22px 0}
+.metric{padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--surface)}
+.metric small{display:block;color:var(--mut);font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.metric strong{display:block;margin-top:5px;font:800 clamp(30px,9vw,42px)/1.1 Doto,IS,monospace;letter-spacing:-.04em}
+.step-note{padding:14px 16px;border-radius:14px;background:var(--surface2);font-size:14px;line-height:1.5;margin:18px 0 24px}
+.brew-actions{display:grid;gap:8px;margin-top:24px}
+.brew-actions button{margin:0}
+.pour-plan{display:grid;gap:8px;margin:20px 0}
+.pour-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.pour-row strong{font-size:19px;font-variant-numeric:tabular-nums}
+.pour-row span{font-size:13px;color:var(--mut)}
+.timer-action{font-size:clamp(24px,6vw,32px);line-height:1.2;letter-spacing:-.03em;margin:12px 0}
+.timer-weight{font-size:clamp(76px,24vw,112px);margin:6px 0 0}
+.timer-tip{padding:12px 14px;border-radius:13px;background:var(--surface2);font-size:13px;color:var(--mut);line-height:1.5;margin:16px 0}
+.recipe-item{grid-template-columns:minmax(0,1fr) 42px;gap:7px}
+.recipe-item .edit-recipe{min-width:42px;width:42px;min-height:42px;padding:0;border-radius:13px;font-size:0}
+.recipe-item .edit-recipe:before{content:'···';font-size:21px;letter-spacing:1px}
+.recipe-item .card{min-height:106px}
+.recipe-item .card b{font-size:18px}
+#app>h2:first-of-type{margin-top:24px}
+@media(min-width:420px){.metric-grid{gap:12px}.metric{padding:19px}}
+
 </style></head><body><main id="app"></main><nav id="nav"></nav>
 <script>
 const $=s=>document.querySelector(s),app=$('#app');
@@ -113,23 +145,31 @@ function edit(r){const v=r||{name:'',coffee:15,water:250,temp:94,clicks:95,end:'
   await put('recipes',o);await load();home()})}
 function suggest(r){const l=journal.find(j=>j.recipe===r.name&&j.clicks);if(!l)return r.clicks;
  const a=advice(l.taste||[]);return +l.clicks+a.d}
-function guide(r,i){const c=suggest(r);
- const S=[['Chauffer l’eau',`Remplissez la bouilloire avec environ 400 ml d’eau. Visez <b>${esc(r.temp)} °C</b>. Sans affichage de température : portez à ébullition, puis ${r.temp>=95?'utilisez-la tout de suite':'attendez environ 1 minute'}.`],
- ['Peser et moudre',`Posez un bol sur la balance, appuyez sur tare (remise à zéro) et pesez <b>${esc(r.coffee)} g</b> de grains. Sur le K6, réglez <b>${esc(c)} clics depuis le zéro</b> : vissez à fond sans forcer (zéro), puis dévissez en comptant. 60 clics font un tour. Moulez.`],
- ['Rincer le filtre',`Pliez la couture du filtre, placez-le dans le V60 posé sur le serveur. Mouillez tout le papier à l’eau chaude, puis <b>videz le serveur</b>. Versez le café moulu, secouez pour l’aplatir. Posez le tout sur la balance et faites la tare.`],
- ['Verser',`Versez lentement, en petits cercles, sans arroser le papier. Le poids annoncé est le <b>total</b> affiché sur la balance. <b>Ne tarez pas entre les versements</b> : visez 40 g, puis 150 g au total, puis 250 g au total. « Tourner » : faites pivoter doucement le V60 une fois, en tenant aussi le serveur. Touchez Démarrer au moment de verser.`]];
- view(`<p class="m">${esc(r.name)}, étape ${i+1} sur 4</p><h1>${S[i][0]}</h1><p>${S[i][1]}</p><button class="p" id="next">${i<3?'Continuer':'Démarrer le chrono'}</button><button id="back">Retour</button>`);
- on('#next',()=>i<3?guide(r,i+1):timer(r,c));on('#back',()=>i?guide(r,i-1):home())}
+function guide(r,i){
+ const c=suggest(r);
+ const steps=[
+  {title:'Chauffe ton eau',kicker:'01 · Préparation',copy:'Remplis la bouilloire. Prépare environ 400 ml pour le rinçage et l’extraction.',metrics:[['Température',r.temp+' °C'],['Eau à prévoir','≈ 400 ml']],note:'Vise la température indiquée. Si ta bouilloire ne permet pas de la régler, fais bouillir puis laisse refroidir un peu.',action:'Eau prête'},
+  {title:'Pèse et mouds',kicker:'02 · Le café',copy:'Pèse tes grains, puis règle le K6 avant de moudre.',metrics:[['Dose',r.coffee+' g'],['KINGrinder K6',c+' clics']],note:'Pour retrouver le zéro : visse doucement jusqu’en butée, sans forcer. Dévisse ensuite de '+c+' clics. 60 clics = un tour.',action:'Café moulu'},
+  {title:'Prépare le V60',kicker:'03 · Le filtre',copy:'Installe le filtre, rince-le à l’eau chaude et vide le serveur.',metrics:[['Filtre','Hario 02'],['Support','V60-02']],note:'Ajoute le café moulu et égalise sa surface. Pose le V60 et le serveur sur la balance, puis tare une seule fois.',action:'Filtre prêt'},
+  {title:'Place-toi pour verser',kicker:'04 · Extraction',copy:'Garde la balance visible. Les poids ci-dessous sont des poids cumulés : ne tare plus entre les versements.',metrics:[['Eau totale',r.water+' g'],['Durée cible',r.end]],note:'Au premier versement, lance le chrono. Verse en cercles doux, sans mouiller le papier. Le poids affiché doit atteindre chaque total.',action:'Lancer le chrono'}
+ ];
+ const s=steps[i];
+ const progress=steps.map((x,n)=>'<i class="'+(n<=i?'active':'')+'"></i>').join('');
+ const metrics=s.metrics.map(([label,value])=>'<div class="metric"><small>'+label+'</small><strong>'+esc(value)+'</strong></div>').join('');
+ const pours=parse(r.steps).filter(x=>x.g).map(x=>'<div class="pour-row"><strong>'+x.g+' g</strong><span>à '+fmt(x.t)+'</span></div>').join('');
+ view('<div class="brew-head"><span class="brew-kicker">'+esc(r.name)+'</span><span class="step-count">Étape '+(i+1)+' / 4</span></div><div class="step-dots">'+progress+'</div><h1 class="step-title">'+s.title+'</h1><p class="step-copy">'+s.copy+'</p><div class="metric-grid">'+metrics+'</div>'+(i===3?'<div class="pour-plan">'+pours+'</div>':'')+'<div class="step-note">'+s.note+'</div><div class="brew-actions"><button class="p" id="next">'+s.action+' <span aria-hidden="true">→</span></button><button id="back">Retour</button></div>');
+ on('#next',()=>i<3?guide(r,i+1):timer(r,c));on('#back',()=>i?guide(r,i-1):home())
+}
 function beep(n){if(!audio)return;for(let i=0;i<n;i++){const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.25;o.frequency.value=880;g.gain.value=.4;o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.18)}}
 const wake=async()=>{try{lock=await navigator.wakeLock.request('screen')}catch{}};
 function timer(r,c){const st=parse(r.steps),end=sec(r.end);let start=Date.now(),paused=0,last=-1,done=false;
  try{if(navigator.audioSession)navigator.audioSession.type='playback';audio=audio||new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch{}
- view(`<p class="m">${esc(r.name)}, fin prévue ${esc(r.end)}</p><div class="big" id="t" role="timer">0:00</div><h1 id="a" aria-live="assertive"></h1><div class="big acc" id="g"></div><div class="bar" id="bar"></div><p class="m" id="n"></p><button class="p" id="end">Terminer : ça ne goutte plus</button><div class="row"><button id="pause">Pause</button><button id="stop">Arrêter</button></div>`);
+ view(`<p class="m">${esc(r.name)}, fin prévue ${esc(r.end)}</p><div class="big" id="t" role="timer">0:00</div><h1 class="timer-action" id="a" aria-live="assertive"></h1><div class="big acc timer-weight" id="g"></div><div class="bar" id="bar"></div><p class="m" id="n"></p><p class="timer-tip">Poids cumulés : ne tare pas entre les versements. Garde le téléphone éveillé et le son activé pour les alertes.</p><button class="p" id="end">Terminer : ça ne goutte plus</button><div class="row"><button id="pause">Pause</button><button id="stop">Arrêter</button></div>`);
  wake();const el=()=>((paused||Date.now())-start)/1000;
  const draw=()=>{const e=el();let k=-1,g=0;st.forEach((s,i)=>{if(s.t<=e){k=i;if(s.g)g=s.g}});
   if(k!==last){last=k;beep(1)}if(!done&&e>=end){done=true;beep(3)}
   const nx=st[k+1],cur=st[k];$('#t').textContent=fmt(e);
-  $('#a').textContent=done?'Laissez couler jusqu’au bout':!cur?'Préparez-vous':cur.g?'Versez doucement jusqu’à':'Faites tourner doucement';
+  $('#a').textContent=done?'Laisse le café finir de s’écouler':!cur?'Premier versement : commence doucement':cur.g?'Verse jusqu’à '+cur.g+' g':'Fais tourner doucement le V60';
   $('#g').textContent=g+' g';
   $('#bar').innerHTML=st.filter(s=>s.g).map(s=>`<i class="${s.g<=g?'f':''}"></i>`).join('');
   $('#n').textContent=nx?`Ensuite : ${nx.g?nx.g+' g':'tourner'} à ${fmt(nx.t)}`:'Dernière étape'};
