@@ -234,3 +234,53 @@ button:focus-visible{outline:3px solid currentColor;outline-offset:2px}
 .folio~section button:active,#last-cup:active{opacity:.7}
 @media(max-width:360px){.daily dl div{width:45%}}
 @media(prefers-reduced-motion:reduce){.view-enter{animation:none}}
+
+/* Carnet */
+:root:not([data-theme=dark]){--muted:#606659}
+h1,.record,.timer-screen,.card{overflow-wrap:anywhere}
+.btn,.chips button,.card,.metric{border-radius:10px;box-shadow:none}
+.btn.primary,.btn.primary:active{background:var(--ink);border-color:var(--ink);color:var(--bg);box-shadow:none}
+.btn,.link-btn,summary{min-height:44px}
+#add-bean{display:flex;align-items:center;gap:6px}
+summary{cursor:pointer;padding:15px 0;font:23px Georgia,serif}
+.record{background:none;border:0;border-top:1px solid var(--line);align-items:center;padding:17px 0}
+.record:active{background:var(--soft)}
+.record strong{display:block;font:normal 22px/1.2 Georgia,serif;letter-spacing:-.03em;margin:3px 0}
+.record small{display:block;color:var(--muted);font-size:13px}
+.record b{font-size:14px;color:var(--green)}
+.bag{width:42px;flex:none;color:var(--green)}
+.record .tool-icon{color:var(--muted)}
+#bean-brew{margin-top:16px}
+.journal-filters{margin:12px 0 18px}
+.journal-filters button{font-size:13px;padding:10px 12px;border-radius:20px}
+.journal-filters button.selected{color:var(--bg);background:var(--ink)}
+#journal-search{font-size:16px;border-radius:10px}
+#journal-list{margin-top:12px}
+/* Extraction */
+#app:has(.timer-screen){padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+#app:has(.timer-screen) .brew-top{margin:0}
+.timer-screen{padding:0}
+.timer-screen .eyebrow{margin:0 auto 6px}
+.timer-dial{width:min(54vw,26svh,218px);margin:0 auto 8px}
+.timer-dial .arc{filter:none;stroke:var(--green);stroke-width:5}
+.timer-value,.weight-target{font-family:IS,system-ui,sans-serif;font-weight:600;letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+.timer-value{font-size:min(12vw,6.6svh,54px)}
+.timer-sub{letter-spacing:.04em;font-size:11px;margin-top:3px}
+#timer-stage{font-size:14px;background:none;color:var(--green);padding:0;border:none}
+.timer-instruction{margin:2px 0;font-size:clamp(22px,3.8svh,32px);line-height:1.15}
+.weight-target{font-size:clamp(54px,10svh,88px);color:var(--ink)}
+.weight-caption{font-size:10px;margin-top:4px}
+.timer-next{font-size:17px;font-weight:600;margin:12px 0 6px;padding:10px 4px;color:var(--ink);background:var(--green-soft);border:none;border-radius:8px}
+.segment-bar{margin:0 0 14px}
+.segment-bar i.done{background:var(--green)}
+.timer-controls{gap:7px}
+.timer-controls .btn{font-size:14px;padding:8px 4px;min-height:44px}
+#timer-finish{grid-row:1;font-size:16px}
+@media(max-height:700px){
+ .timer-dial{width:min(22svh,44vw)}
+ .timer-value{font-size:5.4svh}
+ .timer-sub{font-size:9px}
+ .timer-screen .eyebrow{margin:0}
+ .timer-next{margin-top:5px;padding:6px 0;font-size:15px}
+ .segment-bar{margin-bottom:6px}
+}
