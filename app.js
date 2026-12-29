@@ -13,23 +13,51 @@ function screen(html,active=tab){clearInterval(timerId);timerId=null;tab=active;
 function bind(sel,fn,root=app){$$(sel,root).forEach(el=>el.addEventListener('click',()=>fn(el)))}
 async function refresh(){[recipes,journal,beans]=await Promise.all(['recipes','journal','beans'].map(BalanceDB.all));journal.sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));const ps=await BalanceDB.all('prefs');prefs=Object.fromEntries(ps.map(x=>[x.id,x.value]));applyTheme()}
 function applyTheme(){const mode=prefs.theme||'auto';document.documentElement.dataset.theme=mode==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):mode}
-function recipeCard(r){const steps=r.steps||[];return '<div class="recipe-wrap" style="display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:7px;margin-bottom:9px"><button class="recipe-card" data-recipe="'+esc(r.id)+'"><div class="recipe-title"><strong>'+esc(r.name)+'</strong><span class="pill blue">'+esc(r.end)+'</span></div><div class="recipe-meta"><span><b>'+r.coffee+' g</b> café</span><span><b>'+r.water+' g</b> eau</span><span><b>'+r.temp+' °C</b></span><span>K6 <b>'+r.clicks+'</b></span></div><div class="timeline">'+steps.filter(x=>x.weight).map(()=>'<i></i>').join('')+'</div></button><button class="btn small" data-edit-recipe="'+esc(r.id)+'" aria-label="Modifier '+esc(r.name)+'">···</button></div>'}
+// Feather icons (MIT), bundled for offline use. See FEATHER-LICENSE.txt.
+const glyph = key => '<svg class="tool-icon" aria-hidden="true" viewBox="0 0 24 24">'+({
+ edit:'<path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ arrow:'<path d="M5 12h14m-7-7 7 7-7 7"/>'
+})[key]+'</svg>';
+
 function home(){
- const last=journal[0],active=beans.find(b=>b.status!=='Terminé'),featured=recipes[0],count=journal.length;
- const greeting=count?'Prêt pour une autre tasse ?':'Ton premier V60 commence ici.';
- const recipeRows=recipes.map(r=>'<button class="quiet-recipe" data-recipe="'+esc(r.id)+'"><span class="quiet-recipe-main"><strong>'+esc(r.name)+'</strong><small>'+r.coffee+' g café · '+r.water+' g eau · '+r.temp+' °C</small></span><span class="quiet-recipe-time">'+esc(r.end)+'</span><span class="quiet-recipe-arrow">↗</span></button>').join('');
- screen(
- '<header class="quiet-header"><span class="quiet-wordmark"><span class="quiet-mark">b.</span><span>balance</span></span><span class="quiet-header-note">CARNET V60</span></header>'+
- '<section class="quiet-welcome"><p class="eyebrow">BONJOUR</p><h1>'+greeting+'</h1><p class="quiet-lede">'+(active?'Café en cours : <strong>'+esc(active.name)+'</strong>.':'Une recette claire, quelques gestes, et une bonne tasse.')+'</p></section>'+
- '<section class="quiet-brew"><div class="quiet-brew-top"><span class="quiet-kicker">PROCHAINE EXTRACTION</span><span class="quiet-index">01 / V60</span></div><div class="quiet-brew-content"><div><h2>'+esc(featured?.name||'Créer une recette')+'</h2><p>'+(featured?featured.coffee+' g café · '+featured.water+' g eau · '+featured.temp+' °C':'Définis ton ratio et tes versements.')+'</p></div><button class="quiet-start" id="start-featured">Commencer <span>↗</span></button></div></section>'+
- '<section class="quiet-section"><div class="quiet-section-head"><div><p class="eyebrow">TA COLLECTION</p><h2>Recettes</h2></div><button class="quiet-add" id="new-recipe">＋ Ajouter</button></div><div class="quiet-recipes">'+(recipeRows||'<p class="quiet-empty">Tes recettes apparaitront ici.</p>')+'</div></section>'+
- '<section class="quiet-latest"><div><p class="eyebrow">DERNIERE TASSE</p>'+(last?'<strong>'+esc(last.beanName||last.recipe||'Café')+'</strong><small>'+new Date(last.date).toLocaleDateString('fr-FR')+' · '+esc(last.time||'')+' · '+(last.rating||'—')+'/5</small>':'<strong>Pas encore de note.</strong><small>Ajoute une dégustation après ta prochaine extraction.</small>')+'</div><button class="quiet-journal" id="open-journal">Journal <span>↗</span></button></section>'+
- '<footer class="quiet-footer"><span>'+count+' extraction'+(count>1?'s':'')+'</span><span>'+beans.length+' café'+(beans.length>1?'s':'')+' suivi'+(beans.length>1?'s':'')+'</span></footer>'
- );
+ const last=journal[0];
+ const recent=last && (recipes.find(r=>r.id===last.recipeId)||recipes.find(r=>r.name===last.recipe));
+ const pick=recent||recipes.find(r=>r.id==='hoffmann')||recipes[0];
+ const others=recipes.filter(r=>r!==pick);
+ const edit=r=>`<button class="edit-method" data-edit="${esc(r.id)}" aria-label="Modifier ${esc(r.name)}">${glyph('edit')}</button>`;
+ const rows=others.map(r=>`
+  <div class="method">
+   <button data-recipe="${esc(r.id)}">
+    <span><strong>${esc(r.name)}</strong><small>${esc(r.coffee)} g café · ${esc(r.water)} g eau · ${esc(r.temp)} °C</small></span>
+    <time>${esc(r.end)}</time>
+   </button>${edit(r)}
+  </div>`).join('');
+ screen(`
+ <header class="folio"><strong>balance</strong><span>Carnet V60</span></header>
+ ${pick?`<section class="daily">
+  <div class="spread"><span>${recent?'Dernière recette':'Recette de départ'}</span>${edit(pick)}</div>
+  <div class="heading">
+   <h1>${esc(pick.name)}</h1>
+   <svg viewBox="0 0 110 94" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+    <path d="M10 19Q50 4 90 19L62 70H38ZM10 19Q50 34 90 19M87 25C115 12 104 52 75 48M38 70v6h24v-6"/>
+    <ellipse cx="50" cy="78" rx="33" ry="5"/>
+    <path d="M19 22q20 23 23 47M33 24q17 24 14 46M48 25q12 20 4 45M63 24q6 18-6 46M77 22q0 17-15 47"/>
+   </svg>
+  </div>
+  <dl>${[['Café',pick.coffee+' g'],['Eau',pick.water+' g'],['Temp.',pick.temp+' °C'],['Durée',pick.end]].map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+  <button class="begin" data-recipe="${esc(pick.id)}">Préparer ce café ${glyph('arrow')}</button>
+ </section>`:'<h1>Crée ta première recette V60</h1>'}
+ <section>
+  <div class="spread"><h2>${others.length?'Autres recettes':'Recettes'}</h2><button id="new-recipe">${glyph('plus')} Ajouter</button></div>
+  ${rows}
+ </section>
+ ${last?`<button id="last-cup"><span>Dernière dégustation<strong>${esc(last.beanName||last.recipe||'Café')}</strong></span>${last.rating?esc(last.rating)+'/5':''} ${glyph('arrow')}</button>`:''}
+ `,'Préparer');
  bind('[data-recipe]',b=>{const r=recipes.find(x=>x.id===b.dataset.recipe);if(r)brewGuide(r,0)});
- bind('#start-featured',()=>featured&&brewGuide(featured,0));
+ bind('[data-edit]',b=>recipeEditor(recipes.find(x=>x.id===b.dataset.edit)));
  bind('#new-recipe',()=>recipeEditor());
- bind('#open-journal',journalView);
+ bind('#last-cup',()=>entryDetail(last));
 }
 function k6Advice(entry){const tastes=entry.taste||[],acid=tastes.includes('Acide')||tastes.includes('Faible'),bitter=tastes.includes('Amer')||tastes.includes('Asséchant');if(acid&&bitter)return{delta:0,text:'Les sensations opposées peuvent indiquer un écoulement irrégulier. Garde la mouture et verse plus doucement, en aplanissant le lit.'};if(acid)return{delta:-4,text:'Trop acide ou faible : essaie une mouture un peu plus fine, environ 4 clics de moins.'};if(bitter)return{delta:4,text:'Trop amer ou asséchant : essaie une mouture un peu plus grossière, environ 4 clics de plus.'};if(tastes.includes('Équilibré'))return{delta:0,text:'Équilibré : conserve ce réglage comme référence pour ce café.'};return{delta:0,text:'Ajoute une sensation en dégustation pour recevoir un conseil.'}}
 function recommended(r){const prev=journal.find(j=>j.recipeId===r.id||j.recipe===r.name);return prev?.clicks?Math.max(0,+prev.clicks+k6Advice(prev).delta):r.clicks}
