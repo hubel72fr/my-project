@@ -284,3 +284,54 @@ summary{cursor:pointer;padding:15px 0;font:23px Georgia,serif}
  .timer-next{margin-top:5px;padding:6px 0;font-size:15px}
  .segment-bar{margin-bottom:6px}
 }
+
+/* Gestes V60 */
+.gesture{display:block;width:100%;height:100%;background:#eee9da;border-radius:14px}
+.lesson .gesture{height:clamp(124px,23svh,200px);margin-bottom:20px}
+.lesson .step-h{font-size:clamp(30px,8vw,42px)}
+.lesson .step-desc{font-size:16px;line-height:1.5;color:var(--ink);margin-bottom:14px}
+#app:has(.lesson) .progress{margin-bottom:14px}
+#app:has(.lesson) .brew-top{margin-bottom:4px;font-size:13px;gap:12px}
+#app:has(.lesson) .brew-top span:last-child{white-space:nowrap}
+#skip-prep{display:block;margin:auto}
+.live-pair{display:flex;align-items:center;justify-content:center;gap:4%;margin:8px 0}
+#live-art{width:53%;max-width:250px}
+.live-pair .timer-dial{margin:0;width:min(42%,22svh)}
+.live-pair .timer-value{font-size:min(10vw,5.6svh)}
+#gesture-tip{font-size:14px;line-height:1.35;margin:6px auto;max-width:36ch}
+.timer-screen .timer-instruction{font-size:clamp(21px,3.4svh,30px)}
+.gesture .pourer{transform:translate(120px,55px)}
+.gesture .rinser{transform:translate(120px,12px)}
+.gesture .crank{transform-origin:120px 32px}
+.gesture .tip{transform-origin:120px 106px;transform:rotate(-60deg)}
+@media(prefers-reduced-motion:no-preference){
+ .gesture .pourer{animation:spiral 3s linear infinite}
+ .gesture .rinser{animation:rinse 3s linear infinite}
+ .gesture .steam,.gesture .spill,.gesture .pulse{animation:steam 1.6s ease-in-out infinite alternate}
+ .gesture .drip{animation:dripping 1.4s ease-in infinite}
+ .gesture .insert{animation:insert 2.8s ease-in-out infinite}
+ .gesture .tip{animation:empty-pot 3s ease-in-out infinite}
+ .gesture .spill{animation:empty-water 3s ease-in-out infinite}
+ .gesture .crank{animation:mill 1.2s ease-in-out infinite alternate}
+ .gesture .level{animation:level 0.65s ease-in-out infinite alternate}
+ .gesture .orbit{animation:orbit 1.55s linear infinite}
+ .gesture .stream{stroke-dasharray:6 3;animation:jet .32s linear infinite}
+ .still .gesture *{animation-play-state:paused}
+}
+@keyframes spiral{
+ 0%,100%{transform:translate(120px,55px)}
+ 12%{transform:translate(130px,51px)}25%{transform:translate(121px,71px)}
+ 37%{transform:translate(100px,58px)}50%{transform:translate(118px,29px)}
+ 62%{transform:translate(149px,55px)}75%{transform:translate(121px,84px)}
+ 87%{transform:translate(98px,57px)}
+}
+@keyframes rinse{from{transform:translate(120px,55px) rotate(0deg) translateY(-42px) rotate(0deg)}to{transform:translate(120px,55px) rotate(360deg) translateY(-42px) rotate(-360deg)}}
+@keyframes orbit{from{transform:rotate(0deg) translateX(7px) rotate(0deg)}to{transform:rotate(360deg) translateX(7px) rotate(-360deg)}}
+@keyframes jet{to{stroke-dashoffset:-9}}
+@keyframes level{from{transform:translateX(-9px)}to{transform:translateX(9px)}}
+@keyframes mill{to{transform:scaleX(-1)}}
+@keyframes steam{to{opacity:.2}}
+@keyframes dripping{to{transform:translateY(22px);opacity:0}}
+@keyframes insert{0%,100%{transform:translateY(-21px);opacity:.3}40%,80%{transform:translateY(10px);opacity:1}}
+@keyframes empty-pot{0%,100%{transform:rotate(0)}35%,75%{transform:rotate(-65deg)}}
+@keyframes empty-water{0%,30%,80%,100%{opacity:0}40%,70%{opacity:1}}
