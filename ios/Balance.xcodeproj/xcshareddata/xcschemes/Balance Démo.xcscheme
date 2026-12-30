@@ -1,0 +1,41 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Scheme LastUpgradeVersion="1600" version="1.7">
+  <BuildAction parallelizeBuildables="YES" buildImplicitDependencies="YES">
+    <BuildActionEntries>
+      <BuildActionEntry buildForTesting="YES" buildForRunning="YES" buildForArchiving="YES" buildForProfiling="YES" buildForAnalyzing="YES">
+        <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="90EEF613042C5A51F5424210" BuildableName="Balance.app" BlueprintName="Balance" ReferencedContainer="container:Balance.xcodeproj" />
+      </BuildActionEntry>
+      <BuildActionEntry buildForTesting="YES" buildForRunning="NO" buildForArchiving="NO" buildForProfiling="NO" buildForAnalyzing="NO">
+        <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="A339F2D0E215BAFB5FAB53C2" BuildableName="BalanceTests.xctest" BlueprintName="BalanceTests" ReferencedContainer="container:Balance.xcodeproj" />
+      </BuildActionEntry>
+      <BuildActionEntry buildForTesting="YES" buildForRunning="NO" buildForArchiving="NO" buildForProfiling="NO" buildForAnalyzing="NO">
+        <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="6EBDF2985B33101E7B8D8314" BuildableName="BalanceUITests.xctest" BlueprintName="BalanceUITests" ReferencedContainer="container:Balance.xcodeproj" />
+      </BuildActionEntry>
+    </BuildActionEntries>
+  </BuildAction>
+  <TestAction buildConfiguration="Debug" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB">
+    <Testables>
+      <TestableReference skipped="NO">
+        <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="A339F2D0E215BAFB5FAB53C2" BuildableName="BalanceTests.xctest" BlueprintName="BalanceTests" ReferencedContainer="container:Balance.xcodeproj" />
+      </TestableReference>
+      <TestableReference skipped="NO">
+        <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="6EBDF2985B33101E7B8D8314" BuildableName="BalanceUITests.xctest" BlueprintName="BalanceUITests" ReferencedContainer="container:Balance.xcodeproj" />
+      </TestableReference>
+    </Testables>
+  </TestAction>
+  <LaunchAction buildConfiguration="Debug" launchStyle="0" useCustomWorkingDirectory="NO" ignoresPersistentStateOnLaunch="NO" debugDocumentVersioning="YES" allowLocationSimulation="YES" selectedDebuggerIdentifier="Xcode.DebuggerFoundation.Debugger.LLDB" selectedLauncherIdentifier="Xcode.DebuggerFoundation.Launcher.LLDB">
+    <BuildableProductRunnable runnableDebuggingMode="0">
+      <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="90EEF613042C5A51F5424210" BuildableName="Balance.app" BlueprintName="Balance" ReferencedContainer="container:Balance.xcodeproj" />
+    </BuildableProductRunnable>
+    <CommandLineArguments>
+      <CommandLineArgument argument="-demo" isEnabled="YES" />
+    </CommandLineArguments>
+  </LaunchAction>
+  <ProfileAction buildConfiguration="Release">
+    <BuildableProductRunnable runnableDebuggingMode="0">
+      <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="90EEF613042C5A51F5424210" BuildableName="Balance.app" BlueprintName="Balance" ReferencedContainer="container:Balance.xcodeproj" />
+    </BuildableProductRunnable>
+  </ProfileAction>
+  <AnalyzeAction buildConfiguration="Debug" />
+  <ArchiveAction buildConfiguration="Release" revealArchiveInOrganizer="YES" />
+</Scheme>
