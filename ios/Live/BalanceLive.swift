@@ -12,19 +12,21 @@ struct BalanceLive: Widget {
                     ActivityInstruction(context: context)
                 }
                 Spacer()
-                Elapsed(state: context.state).font(.title.bold()).frame(width: 110)
+                Elapsed(state: context.state).font(.custom("GeistMono-Light", size: 28, relativeTo: .title)).frame(width: 110)
             }.padding()
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) { Text("Balance").font(.headline) }
-                DynamicIslandExpandedRegion(.trailing) { Elapsed(state: context.state).frame(width: 90) }
+                DynamicIslandExpandedRegion(.trailing) { Elapsed(state: context.state).font(.custom("GeistMono-Light", size: 16, relativeTo: .body)).frame(width: 90) }
                 DynamicIslandExpandedRegion(.bottom) { ActivityInstruction(context: context) }
             } compactLeading: {
-                Image(systemName: context.state.paused == nil ? "drop.fill" : "pause.fill")
+                Image(systemName: context.state.paused != nil ? "pause.fill" : (context.isStale ? "clock" : "drop.fill"))
+                    .accessibilityLabel(context.state.paused != nil ? "En pause" : (context.isStale ? "Ouvre Balance" : "Préparation"))
             } compactTrailing: {
-                Elapsed(state: context.state).frame(width: 58)
+                Elapsed(state: context.state).font(.custom("GeistMono-Light", size: 16, relativeTo: .body)).frame(width: 58)
             } minimal: {
-                Image(systemName: "drop.fill")
+                Image(systemName: context.state.paused != nil ? "pause.fill" : (context.isStale ? "clock" : "drop.fill"))
+                    .accessibilityLabel(context.state.paused != nil ? "En pause" : (context.isStale ? "Ouvre Balance" : "Préparation"))
             }
         }
     }
@@ -38,7 +40,7 @@ private struct ActivityInstruction: View {
         else {
             VStack(alignment: .leading) {
                 Text(context.state.action).font(.headline)
-                Text("Cible · \(context.state.target) g")
+                Text("Total visé · \(context.state.target) g")
             }
         }
     }
@@ -50,6 +52,6 @@ private struct Elapsed: View {
         Group {
             if let seconds = state.paused { Text(String(format: "%02d:%02d", seconds/60, seconds%60)) }
             else { Text(state.origin, style: .timer) }
-        }.monospacedDigit().minimumScaleFactor(0.7)
+        }.monospacedDigit().lineLimit(1).minimumScaleFactor(0.6)
     }
 }

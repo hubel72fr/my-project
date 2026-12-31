@@ -1,5 +1,25 @@
 import SwiftUI
+import FoundationModels
 import PhotosUI
+import ImageIO
+
+private actor BagPhotoProcessor {
+    static let shared = BagPhotoProcessor()
+
+    // Decode at the saved size to avoid allocating a full-resolution camera image.
+    func thumbnail(_ data: Data) -> Data? {
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: 1100
+        ]
+        guard !Task.isCancelled,
+              let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+        else { return nil }
+        return UIImage(cgImage: image).jpegData(compressionQuality: 0.8)
+    }
+}
 
 struct BagImage: View {
     let bag: Bag
@@ -30,7 +50,9 @@ struct BagImage: View {
 }
 
 struct CollectionView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduced
     @Environment(Store.self) private var store
+    @State private var importingCoffee = false
     @State private var draft: Bag?
     var body: some View {
         List {
@@ -48,13 +70,15 @@ struct CollectionView: View {
                                 HStack(spacing: 15) {
                                     BagImage(bag: bag).frame(width: 60, height: 80).clipShape(RoundedRectangle(cornerRadius: 7))
                                     VStack(alignment: .leading, spacing: 5) {
-                                        Text(bag.roaster).captionStyle()
-                                        Text(bag.name).editorial(.title2)
-                                        Text("\(bag.country) · \(bag.remaining) g").font(.subheadline).foregroundStyle(.secondary)
+                                        if !bag.roaster.isEmpty { Text(bag.roaster).captionStyle() }
+                                        Text(bag.name).editorial(.title2).foregroundStyle(Color.pine)
+                                        Text([bag.country, "\(bag.remaining) g"].filter { !$0.isEmpty }.joined(separator: " · ")).font(.balance(.subheadline)).foregroundStyle(.secondary)
                                         ProgressView(value: Double(bag.remaining), total: Double(bag.weight))
+                                            .accessibilityHidden(true)
+                                            .tint(bag.remaining < 30 ? Color.clay : Color.pine)
                                     }
                                 }.padding(.vertical, 8)
-                            }.listRowBackground(Color.clear)
+                            }.listRowBackground(Color.panel)
                             .swipeActions {
                                 Button("Modifier") { draft = bag }.tint(.pine)
                             }
@@ -62,8 +86,13 @@ struct CollectionView: View {
                     }
                 }
             }
-        }.listStyle(.plain).paper().navigationTitle("Cafés")
-        .toolbar { Button("Ajouter", systemImage: "plus") { draft = Bag() } }
+        }.listStyle(.insetGrouped).paper().navigationTitle("Cafés")
+        .animation(reduced ? nil : .easeInOut(duration: 0.2), value: store.book.bags.map(\.id))
+        .toolbar {
+            Button("Importer un café", systemImage: "doc.on.clipboard") { importingCoffee = true }
+            Button("Ajouter", systemImage: "plus") { draft = Bag() }
+        }
+        .sheet(isPresented: $importingCoffee) { ExchangeView(kind: .coffee) }
         .sheet(item: $draft) { bag in NavigationStack { BagEditor(bag: bag) } }
     }
 }
@@ -74,20 +103,60 @@ struct BagEditor: View {
     @State var bag: Bag
     @State private var picker: PhotosPickerItem?
     @State private var photoError = false
+    @State private var loadingPhoto = false
+    @State private var weight: String
+    @State private var remaining: String
+    @State private var price: String
+
+    init(bag: Bag) {
+        _bag = State(initialValue: bag)
+        _weight = State(initialValue: String(bag.weight))
+        _remaining = State(initialValue: String(bag.remaining))
+        _price = State(initialValue: bag.price.map { String($0).replacingOccurrences(of: ".", with: ",") } ?? "")
+    }
+
+    private var amount: Double? {
+        Double(price.replacingOccurrences(of: ",", with: "."))
+    }
+
+    private var stockError: String? {
+        guard let total = Int(weight), (1...50000).contains(total) else {
+            return "Indique un poids entre 1 et 50 000 g."
+        }
+        guard let left = Int(remaining), (0...total).contains(left) else {
+            return "Le reste doit être compris entre 0 et le poids du sachet."
+        }
+        if bag.state == .open, left == 0 { return "Choisis « Terminé » si le sachet est vide." }
+        if !price.isEmpty, amount?.isFinite != true || (amount ?? 0) < 0 { return "Vérifie le prix, par exemple 12,50." }
+        return nil
+    }
 
     var body: some View {
         Form {
-            Section("Sachet") {
-                TextField("Nom du café", text: $bag.name)
+            Section {
+                TextField("Nom du café", text: $bag.name).accessibilityHint("Obligatoire")
                 TextField("Torréfacteur", text: $bag.roaster)
                 PhotosPicker(selection: $picker, matching: .images) {
                     HStack {
                         BagImage(bag: bag).frame(width: 55, height: 70).clipped()
-                        Text("Choisir une photo")
+                        Text(bag.photo == nil ? "Choisir une photo" : "Changer de photo")
                     }
                 }
-                if bag.photo != nil { Button("Retirer la photo") { bag.photo = nil; picker = nil } }
+                if loadingPhoto {
+                    ProgressView("Préparation de la photo…")
+                    Button("Annuler le chargement") { picker = nil; loadingPhoto = false }
+                }
+                if bag.photo != nil {
+                    Button("Retirer la photo", role: .destructive) {
+                        bag.photo = nil
+                        picker = nil
+                        photoError = false
+                        loadingPhoto = false
+                    }
+                }
                 if photoError { Text("Photo illisible. Essaie une autre image.") }
+            } header: { Text("Sachet") } footer: {
+                Text("Le nom du café est obligatoire. Tu peux compléter les autres informations plus tard.")
             }
             Section("Origine") {
                 TextField("Pays", text: $bag.country)
@@ -102,47 +171,66 @@ struct BagEditor: View {
                 Picker("Statut", selection: $bag.state) {
                     ForEach(BagState.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }.onChange(of: bag.state) { _, state in
-                    if state == .empty { bag.remaining = 0 }
-                    if state == .sealed { bag.remaining = bag.weight; bag.opened = nil }
+                    if state == .empty { remaining = "0" }
+                    if state == .sealed { remaining = weight; bag.opened = nil }
                     if state == .open && bag.opened == nil { bag.opened = .now }
                 }
                 if bag.state != .sealed { optionalDate("Date d’ouverture", $bag.opened) }
                 LabeledContent("Prix (€)") {
-                    TextField("Facultatif", value: $bag.price, format: .number).keyboardType(.decimalPad)
+                    TextField("Facultatif", text: $price).keyboardType(.decimalPad).accessibilityLabel("Prix en euros")
                 }
                 LabeledContent("Poids (g)") {
-                    TextField("Poids", value: $bag.weight, format: .number).keyboardType(.numberPad)
-                        .onChange(of: bag.weight) { old, new in if bag.remaining == old { bag.remaining = new } }
+                    TextField("Poids", text: $weight).keyboardType(.numberPad)
+                        .accessibilityLabel("Poids du sachet en grammes")
+                        .onChange(of: weight) { old, new in
+                            if bag.state == .sealed || (bag.state == .open && remaining == old) {
+                                remaining = new
+                            }
+                        }
                 }
                 LabeledContent("Reste (g)") {
-                    TextField("Reste", value: $bag.remaining, format: .number).keyboardType(.numberPad)
+                    if bag.state == .open {
+                        TextField("Reste", text: $remaining).keyboardType(.numberPad)
+                            .accessibilityLabel("Quantité restante en grammes")
+                    } else { Text(remaining) }
                 }
             } header: { Text("Stock") } footer: {
-                if !bag.valid { Text("Indique un nom et un poids valide. Le reste doit être positif, sauf pour un sachet terminé (0 g).") }
+                if let stockError { Text(stockError).foregroundStyle(Color.clay) }
+                else { Text("Une préparation terminée déduit automatiquement la dose du sachet ouvert.") }
             }.multilineTextAlignment(.trailing)
             Section("Notes") {
                 TextField("Profil aromatique", text: $bag.aromas, axis: .vertical)
                 TextField("Notes personnelles", text: $bag.notes, axis: .vertical)
             }
-        }.paper().toolbar(.visible, for: .navigationBar).navigationTitle("Fiche café").navigationBarTitleDisplayMode(.inline)
+        }.paper().scrollDismissesKeyboard(.interactively).toolbar(.visible, for: .navigationBar).navigationTitle("Fiche café").navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button("Enregistrer") {
+                    guard let total = Int(weight), let left = Int(remaining) else { return }
+                    bag.weight = total
+                    bag.remaining = left
+                    bag.price = amount
+                    bag.name = bag.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard bag.valid else { return }
                     if let i = store.book.bags.firstIndex(where: { $0.id == bag.id }) { store.book.bags[i] = bag }
                     else { store.book.bags.append(bag) }
                     if bag.state == .open { store.coffee = bag.id }
                     else if store.coffee == bag.id { store.coffee = nil }
                     dismiss()
-                }.disabled(!bag.valid)
+                }.disabled(loadingPhoto || stockError != nil || bag.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
         .task(id: picker) {
             guard let picker else { return }
             photoError = false
+            loadingPhoto = true
+            defer { if !Task.isCancelled { loadingPhoto = false } }
             guard let data = try? await picker.loadTransferable(type: Data.self),
-                  let source = UIImage(data: data),
-                  let image = await source.byPreparingThumbnail(ofSize: CGSize(width: 1100, height: 1100)),
-                  let jpeg = image.jpegData(compressionQuality: 0.8) else { photoError = true; return }
+                  !Task.isCancelled,
+                  let jpeg = await BagPhotoProcessor.shared.thumbnail(data) else {
+                if !Task.isCancelled { photoError = true }
+                return
+            }
             if !Task.isCancelled { bag.photo = jpeg }
         }
     }
@@ -167,7 +255,8 @@ struct BagDetail: View {
                 Section {
                     BagImage(bag: bag).frame(height: 180).clipped()
                     Text(bag.name).editorial()
-                    Text([bag.roaster,bag.origin,bag.variety,bag.process,bag.roast].filter { !$0.isEmpty }.joined(separator: " · "))
+                    let details = [bag.roaster, bag.origin, bag.variety, bag.process, bag.roast].filter { !$0.isEmpty }
+                    if !details.isEmpty { Text(details.joined(separator: " · ")) }
                     if let date = bag.roasted { LabeledContent("Torréfié le") { Text(date, style: .date) } }
                     if let date = bag.opened { LabeledContent("Ouvert le") { Text(date, style: .date) } }
                     if let price = bag.price { LabeledContent("Prix") { Text(price, format: .currency(code: "EUR")) } }
@@ -177,14 +266,26 @@ struct BagDetail: View {
                 }.listRowBackground(Color.clear)
                 if let best = cups.filter({ $0.rating > 0 }).max(by: { $0.rating < $1.rating }) {
                     Section("Meilleure tasse · \(best.rating) sur 5") {
-                        Text(best.recipe.name + " · \(best.recipe.clicks) clics")
+                        Text(best.recipe.name + " · \(best.recipe.grindLabel)")
+                    }
+                }
+                let review = BagReview(history: cups, bagID: id)
+                if let review {
+                    BagCoach(review: review)
+                } else {
+                    Section("Conseils du sachet") {
+                        Text("Donne une note sur 5 à trois tasses de ce sachet et indique ce que tu as goûté.")
                     }
                 }
                 Section("Prochaine préparation") {
-                    if let last = cups.first { Text(last.advice.text) }
-                    let r = cups.first?.suggestion ?? store.book.recipes[0]
+                    if review == nil, let last = cups.first { Text(last.advice.text) }
+                    let r = review?.trial ?? (review == nil ? cups.first?.suggestion : cups.first?.recipe) ?? store.book.recipes[0]
                     if bag.state == .open {
-                        Button("Préparer · \(r.name) · \(r.clicks) clics") { store.prepare(r, with: bag.id) }
+                        if bag.remaining < r.dose {
+                            Text("Il reste \(bag.remaining) g pour une dose de \(r.dose) g. Ajuste la dose dans Préparer.").foregroundStyle(Color.clay)
+                        }
+                        Button(review?.trial == nil ? "Préparer · \(r.name)" : "Essayer à \(r.temperature) °C") { store.prepare(r, with: bag.id) }
+                            .disabled(bag.remaining < r.dose)
                     } else { Button("Modifier le statut du sachet") { edit = bag } }
                 }
                 Trend(cups: cups)
@@ -195,6 +296,74 @@ struct BagDetail: View {
             }.paper().navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Modifier") { edit = bag } }
             .sheet(item: $edit) { bag in NavigationStack { BagEditor(bag: bag) } }
+        }
+    }
+}
+
+
+struct BagCoach: View {
+    let review: BagReview
+    @State private var explanation: String?
+    @State private var generating = false
+    @State private var failed = false
+
+    private var available: Bool {
+        guard #available(iOS 26, *) else { return false }
+        let model = SystemLanguageModel.default
+        return model.availability == .available && model.supportsLocale(Locale(identifier: "fr_FR"))
+    }
+
+    var body: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 10) {
+                Text(review.ratings).editorial(.title2).monospacedDigit().foregroundStyle(Color.pine)
+                Text(review.finding).font(.balance(.subheadline)).foregroundStyle(Color.clay)
+                Text(review.advice)
+                if review.waterChanged {
+                    Label("L’eau a changé. Utilise la même pour le prochain essai afin de mieux comparer.", systemImage: "drop")
+                        .font(.balance(.footnote))
+                }
+            }.padding(.vertical, 6)
+            if available {
+                if let explanation {
+                    Label("Apple Intelligence", systemImage: "sparkles").captionStyle()
+                    Text(explanation)
+                } else if generating {
+                    ProgressView("Analyse sur cet iPhone…")
+                    Button("Annuler l’analyse") { generating = false }
+                } else {
+                    Button(failed ? "Réessayer l’analyse" : "Analyser mes 3 notes", systemImage: "sparkles") {
+                        failed = false
+                        generating = true
+                    }
+                        .buttonStyle(.borderless)
+                    if failed { Text("Modèle indisponible pour le moment. Le conseil du carnet reste disponible.").font(.balance(.footnote)) }
+                }
+            }
+        } header: {
+            Text("Ce sachet · 3 dernières notes")
+        } footer: {
+            Text(available ? "Apple Intelligence utilise tes notes et tes commentaires sur cet iPhone." : "Conseil calculé sur l’iPhone sans IA. Le modèle Apple en français est indisponible sur cet appareil.")
+        }
+        .listRowBackground(Color.panel)
+        .onChange(of: review.modelInput) {
+            generating = false
+            explanation = nil
+            failed = false
+        }
+        .task(id: generating) {
+            guard generating, #available(iOS 26, *) else { return }
+            let input = review.modelInput
+            do {
+                let session = LanguageModelSession(instructions: Instructions { review.instructions })
+                let response = try await session.respond(to: input)
+                guard !Task.isCancelled else { return }
+                explanation = response.content
+            } catch {
+                guard !Task.isCancelled else { return }
+                failed = true
+            }
+            generating = false
         }
     }
 }

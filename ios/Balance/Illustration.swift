@@ -9,17 +9,20 @@ struct Illustration: View {
     let scene: SceneArt
     var anchor = Date(timeIntervalSinceReferenceDate: 0)
     var frozen: Date?
+    var animateHero = false
     @Environment(\.accessibilityReduceMotion) private var reduced
+    @Environment(\.scenePhase) private var lifecycle
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 30, paused: reduced || frozen != nil || scene == .hero)) { time in
+        TimelineView(.animation(minimumInterval: scene == .hero ? 1 / 24 : 1 / 30,
+                                paused: lifecycle != .active || reduced || frozen != nil || (scene == .hero && !animateHero))) { time in
             Canvas { context, size in
                 let scale = min(size.width / 320, size.height / 220)
                 context.translateBy(x: size.width / 2, y: size.height / 2)
                 context.scaleBy(x: scale, y: scale)
                 context.translateBy(x: -160, y: -110)
                 let seconds = (frozen ?? time.date).timeIntervalSince(anchor)
-                let phase = (reduced || scene == .hero) ? 0.38 : seconds.truncatingRemainder(dividingBy: 3.6) / 3.6
+                let phase = (reduced || (scene == .hero && !animateHero)) ? 0.38 : seconds.truncatingRemainder(dividingBy: 3.6) / 3.6
                 var drawing = Plate(g: context, t: CGFloat(phase))
                 drawing.draw(scene)
             }
@@ -268,4 +271,112 @@ private struct Plate {
     }
 
     private func P(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x:x,y:y) }
+}
+
+
+struct PourDrawing: View {
+    let pour: Pour
+    let origin: Date
+    let paused: Date?
+    @Environment(\.accessibilityReduceMotion) private var reduced
+    @Environment(\.scenePhase) private var lifecycle
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 60, paused: lifecycle != .active || reduced || paused != nil)) { tick in
+            Canvas { context, size in
+                let seconds = (paused ?? tick.date).timeIntervalSince(origin) - Double(pour.start)
+                let progress = reduced ? 0.62 : min(1, max(0, seconds / Double(pour.seconds)))
+                let scale = min(size.width / 320, size.height / 144)
+                context.translateBy(x: size.width / 2, y: size.height / 2)
+                context.scaleBy(x: scale, y: scale)
+                context.translateBy(x: -160, y: -72)
+                draw(&context, progress: progress)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(pour.route.rawValue), bec à environ \(pour.height) centimètres")
+    }
+
+    private static func point(_ t: Double, route: PourRoute) -> CGPoint {
+        let angle = t * 8 * Double.pi
+        let radius: Double
+        switch route {
+        case .spiral: radius = 44 * (1 - abs(2 * t - 1))
+        case .circles: radius = 19
+        case .center: radius = 0
+        }
+        return CGPoint(x: 77 + cos(angle) * radius, y: 72 + sin(angle) * radius)
+    }
+
+    private static func disk(_ x: Double, _ y: Double, _ radius: Double) -> Path {
+        Path(ellipseIn: CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2))
+    }
+
+    // Geometry is immutable in the drawing’s coordinate space. Reuse it across
+    // animation frames, independently from the clock and current recipe.
+    private static let routes = Dictionary(uniqueKeysWithValues: PourRoute.allCases.map { route in
+        let points = (0...120).map { point(Double($0) / 120, route: route) }
+        var path = Path()
+        path.addLines(points)
+        return (route, (points, path))
+    })
+
+    private static let grounds: Path = {
+        var path = Path()
+        for i in 1...105 {
+            let r = sqrt(Double(i) / 106) * 52
+            let a = Double(i) * 2.4
+            path.addPath(disk(77 + r * cos(a), 72 + r * sin(a), 1.1))
+        }
+        return path
+    }()
+
+    private func draw(_ g: inout GraphicsContext, progress: Double) {
+        guard let (points, route) = Self.routes[pour.route] else { return }
+        let water = Color.ink(0x26728B, 0x85D6ED)
+        g.fill(Self.disk(77, 72, 65), with: .color(.clay.opacity(0.13)))
+        g.stroke(Self.disk(77, 72, 61), with: .color(.clay), style: StrokeStyle(lineWidth: 2, dash: [4, 4]))
+        g.fill(Self.disk(77, 72, 54), with: .color(.clay.opacity(0.32)))
+        g.fill(Self.grounds, with: .color(.white.opacity(0.38)))
+        if pour.bloom {
+            var layer = g
+            layer.clip(to: Self.disk(77, 72, 54))
+            let wetColor = Color.ink(0x70412C, 0x975C40)
+            let current = Self.point(progress, route: pour.route)
+            if pour.route == .center {
+                layer.fill(Self.disk(77, 72, 5 + progress * 44), with: .color(wetColor))
+            } else {
+                var wet = Path()
+                wet.addLines(Array(points.prefix(1 + Int(progress * 120))))
+                wet.addLine(to: current)
+                layer.stroke(wet, with: .color(wetColor), style: StrokeStyle(lineWidth: 16 + 24 * progress, lineCap: .round))
+            }
+        }
+        g.stroke(route, with: .color(.white.opacity(0.85)), style: StrokeStyle(lineWidth: 1.6, dash: [3, 3]))
+        let p = Self.point(progress, route: pour.route)
+        g.fill(Self.disk(p.x, p.y, 7), with: .color(.white))
+        g.fill(Self.disk(p.x, p.y, 5), with: .color(water))
+
+        let y = 93 - min(72, Double(pour.height) * 6)
+        var cone = Path()
+        cone.addLines([CGPoint(x: 173, y: 78), CGPoint(x: 227, y: 135), CGPoint(x: 255, y: 135), CGPoint(x: 309, y: 78)])
+        g.stroke(cone, with: .color(.pine), lineWidth: 2)
+        var coffee = Path()
+        coffee.addLines([CGPoint(x: 190, y: 96), CGPoint(x: 228, y: 134), CGPoint(x: 254, y: 134), CGPoint(x: 292, y: 96)])
+        g.fill(coffee, with: .color(.clay.opacity(0.4)))
+        var spout = Path()
+        spout.move(to: CGPoint(x: 311, y: y - 15))
+        spout.addCurve(to: CGPoint(x: 241, y: y), control1: CGPoint(x: 281, y: y + 22), control2: CGPoint(x: 266, y: y - 18))
+        g.stroke(spout, with: .color(.pine), style: StrokeStyle(lineWidth: 9, lineCap: .round))
+        g.stroke(spout, with: .color(.panel), lineWidth: 5)
+        var jet = Path()
+        jet.move(to: CGPoint(x: 241, y: y + 3))
+        jet.addLine(to: CGPoint(x: 241, y: 96))
+        g.stroke(jet, with: .color(water), lineWidth: min(8, 2 + pour.rate * 0.55))
+        g.stroke(jet, with: .color(.white.opacity(0.75)), style: StrokeStyle(lineWidth: 1.5, dash: [4, 8], dashPhase: -progress * Double(pour.seconds) * min(180, 16 * pour.rate)))
+        var ruler = Path()
+        ruler.addLines([CGPoint(x: 213, y: y), CGPoint(x: 205, y: y), CGPoint(x: 205, y: 96), CGPoint(x: 213, y: 96)])
+        g.stroke(ruler, with: .color(.pine), lineWidth: 1.5)
+        g.draw(Text("≈ \(pour.height) cm").font(.caption.bold()).foregroundColor(.pine), at: CGPoint(x: 192, y: y - 10))
+    }
 }
